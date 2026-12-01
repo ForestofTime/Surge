@@ -5,6 +5,7 @@ docs/plans/*
 !docs/private-inbox-template/
 !docs/private-inbox-template/**
 !docs/fallback-rule-learning-operation.md
+!docs/pinduoduo-community-merge.md
 .work/
 .DS_Store
 

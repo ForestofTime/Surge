@@ -40,7 +40,7 @@
 | 12 | `Module/JingdongAds.sgmodule` | 京东去开屏 | AdBlock | 清理京东开屏及疑似素材，可能影响权益页大图、商品图和视频。v31 | [Raw](https://raw.githubusercontent.com/ForestofTime/Surge/main/Module/JingdongAds.sgmodule) | [导入](surge:///install-module?url=https%3A%2F%2Fraw.githubusercontent.com%2FForestofTime%2FSurge%2Fmain%2FModule%2FJingdongAds.sgmodule) |
 | 13 | `Module/MeituanAds.sgmodule` | 美团去广告 | AdBlock | 清理美团开屏、品牌素材、启动推荐和营销推送。v1 | [Raw](https://raw.githubusercontent.com/ForestofTime/Surge/main/Module/MeituanAds.sgmodule) | [导入](surge:///install-module?url=https%3A%2F%2Fraw.githubusercontent.com%2FForestofTime%2FSurge%2Fmain%2FModule%2FMeituanAds.sgmodule) |
 | 14 | `Module/MeiYou-Extra-AdBlock.sgmodule` | MeiYou Extra AdBlock (HAR-based) | AdBlock | 清理美柚开屏、信息流广告和广告埋点。v1 | [Raw](https://raw.githubusercontent.com/ForestofTime/Surge/main/Module/MeiYou-Extra-AdBlock.sgmodule) | [导入](surge:///install-module?url=https%3A%2F%2Fraw.githubusercontent.com%2FForestofTime%2FSurge%2Fmain%2FModule%2FMeiYou-Extra-AdBlock.sgmodule) |
-| 15 | `Module/PinduoduoNative.sgmodule` | 拼多多去广告（QingRex 原生兼容） | AdBlock | 清理启动、聊天与个人中心推广；保留首页商品和订单角标。v23 | [Raw](https://raw.githubusercontent.com/ForestofTime/Surge/main/Module/PinduoduoNative.sgmodule) | [导入](surge:///install-module?url=https%3A%2F%2Fraw.githubusercontent.com%2FForestofTime%2FSurge%2Fmain%2FModule%2FPinduoduoNative.sgmodule) |
+| 15 | `Module/PinduoduoNative.sgmodule` | 拼多多去广告（QingRex 原生兼容） | AdBlock | 合并社区开屏、弹窗及两页专用推广接口；保留首页商品和订单角标。v24 | [Raw](https://raw.githubusercontent.com/ForestofTime/Surge/main/Module/PinduoduoNative.sgmodule) | [导入](surge:///install-module?url=https%3A%2F%2Fraw.githubusercontent.com%2FForestofTime%2FSurge%2Fmain%2FModule%2FPinduoduoNative.sgmodule) |
 | 16 | `Module/PuPuSupermarket.sgmodule` | 朴朴超市去广告 | AdBlock | 清理朴朴广告接口、HTTPDNS、原始 TLS 和开屏素材。v24 | [Raw](https://raw.githubusercontent.com/ForestofTime/Surge/main/Module/PuPuSupermarket.sgmodule) | [导入](surge:///install-module?url=https%3A%2F%2Fraw.githubusercontent.com%2FForestofTime%2FSurge%2Fmain%2FModule%2FPuPuSupermarket.sgmodule) |
 | 17 | `Module/Qidian_Ad2.sgmodule` | 起点读书去广告（iOS 修复版） | AdBlock | 清理起点开屏、导读、弹窗、悬浮广告和页面推广。v1 | [Raw](https://raw.githubusercontent.com/ForestofTime/Surge/main/Module/Qidian_Ad2.sgmodule) | [导入](surge:///install-module?url=https%3A%2F%2Fraw.githubusercontent.com%2FForestofTime%2FSurge%2Fmain%2FModule%2FQidian_Ad2.sgmodule) |
 | 18 | `Module/SuperDeer.sgmodule` | 超鹿运动去开屏广告 | AdBlock | 清理超鹿开屏素材数组，保留启动响应及业务字段。v3 | [Raw](https://raw.githubusercontent.com/ForestofTime/Surge/main/Module/SuperDeer.sgmodule) | [导入](surge:///install-module?url=https%3A%2F%2Fraw.githubusercontent.com%2FForestofTime%2FSurge%2Fmain%2FModule%2FSuperDeer.sgmodule) |
@@ -68,10 +68,13 @@
 | 43 | `Module/QunarAds.sgmodule` | 去哪儿去开屏 | AdBlock | 拦截去哪儿开屏配置、预加载和开屏广告代理请求。v1 | [Raw](https://raw.githubusercontent.com/ForestofTime/Surge/main/Module/QunarAds.sgmodule) | [导入](surge:///install-module?url=https%3A%2F%2Fraw.githubusercontent.com%2FForestofTime%2FSurge%2Fmain%2FModule%2FQunarAds.sgmodule) |
 | 44 | `Module/AmapAds.sgmodule` | 高德地图广告净化 | AdBlock | 整合墨鱼完整规则与现有高德净化，内置高德前置处理。v8 | [Raw](https://raw.githubusercontent.com/ForestofTime/Surge/main/Module/AmapAds.sgmodule) | [导入](surge:///install-module?url=https%3A%2F%2Fraw.githubusercontent.com%2FForestofTime%2FSurge%2Fmain%2FModule%2FAmapAds.sgmodule) |
 | 45 | `Module/XimalayaAds.sgmodule` | 喜马拉雅净化（金币兼容） | AdBlock | 清理开屏及首页推广，保留金币加载与激励功能。v3 | [Raw](https://raw.githubusercontent.com/ForestofTime/Surge/main/Module/XimalayaAds.sgmodule) | [导入](surge:///install-module?url=https%3A%2F%2Fraw.githubusercontent.com%2FForestofTime%2FSurge%2Fmain%2FModule%2FXimalayaAds.sgmodule) |
+| 46 | `Module/PinduoduoTitanExperiment.sgmodule` | 拼多多 Titan 对照测试 | Diagnostics | 可选短时诊断；可能影响实时消息，测试后立即停用。 | [Raw](https://raw.githubusercontent.com/ForestofTime/Surge/main/Module/PinduoduoTitanExperiment.sgmodule) | [导入](surge:///install-module?url=https%3A%2F%2Fraw.githubusercontent.com%2FForestofTime%2FSurge%2Fmain%2FModule%2FPinduoduoTitanExperiment.sgmodule) |
 
 高德模块引用 JS 响应脚本，两份 JQ 源文件独立保存在 JS 目录；来源、兼容要求与验收边界见 [说明](docs/amap-native-conversion.md)。
 
 去哪儿模块的社区来源、整合范围和验收边界见 [说明](docs/qunar-adblock-sources.md)。
+
+拼多多 v24 的社区合并取舍及 Titan 对照流程见 [说明](docs/pinduoduo-community-merge.md)。
 
 独立资源：[Module/boxjs/smzdm.boxjs.json](https://raw.githubusercontent.com/ForestofTime/Surge/main/Module/boxjs/smzdm.boxjs.json) 为 BoxJS 配置模板，发布前需要替换占位链接。
 

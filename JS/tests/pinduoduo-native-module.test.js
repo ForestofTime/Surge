@@ -1,10 +1,11 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const crypto = require('node:crypto');
+const { spawnSync } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
 
 const modulePath = path.resolve(__dirname, '../../Module/PinduoduoNative.sgmodule');
+const titanPath = path.resolve(__dirname, '../../Module/PinduoduoTitanExperiment.sgmodule');
 const obsoleteScriptPath = path.resolve(__dirname, '../PinduoduoNative.js');
 const subsidyScriptPath = path.resolve(__dirname, '../PinduoduoSubsidy.js');
 const readmePath = path.resolve(__dirname, '../../README.md');
@@ -57,22 +58,81 @@ function section(name, nextName) {
   return moduleText.split(start, 2)[1].split(end, 1)[0].trim() + '\n';
 }
 
-function sha256(value) {
-  return crypto.createHash('sha256').update(value).digest('hex');
+function mapLocalMatches(url) {
+  return section('Map Local', 'MITM').split('\n').filter((line) => line.startsWith('^'))
+    .filter((line) => new RegExp(line.split(/\s/, 1)[0]).test(url));
 }
 
-test('uses QingRex native rules and passes through homepage, search, and product details in v15', () => {
-  assert.match(moduleText, /^#!name=拼多多去广告（QingRex 原生兼容）$/m);
-  assert.match(
-    moduleText,
-    /清理拼多多启动、聊天与个人中心推广，保留首页商品、订单角标及业务功能。v23/
-  );
+test('community aliases and versions match only dedicated promotion paths', () => {
+  for (const host of ['api.pinduoduo.com', 'api.yangkeduo.com']) {
+    for (const endpoint of [
+      '/api/cappuccino/splash', '/api/caterham/v3/query/new_chat_group',
+      '/api/caterham/v4/query/personal', '/api/caterham/v12/query/new_chat_group',
+      '/api/zaire_biz/chat/resource/get_list_data', '/api/alexa/goods/back_up',
+    ]) {
+      for (const suffix of ['', '?scene=test']) {
+        const matches = mapLocalMatches(`https://${host}${endpoint}${suffix}`);
+        assert.equal(matches.length, 1, `${host}${endpoint}${suffix}`);
+        assert.match(matches[0], /data="\{\}" status-code=200 header="Content-Type:application\/json"/);
+      }
+    }
+  }
 
-  // The dedicated chat and personal recommendation responses stay blocked.
-  assert.equal(
-    sha256(section('Map Local', 'MITM')),
-    '50e003d78ce27054b6f13ff15ecbcbc93f3eb57c5399152ce54bc2bb9bc889fc'
-  );
+  for (const endpoint of [
+    '/api/cappuccino/splash_config', '/api/caterham/v4/query/personal_order',
+    '/api/caterham/v4/query/new_chat_group/config', '/api/caterham/v4/query/likes',
+    '/api/zaire_biz/chat/resource/get_list_data_v2', '/api/alexa/goods/back_up_detail',
+    '/api/alexa/cells/hub/v3', '/api/alexa/homepage/hub', '/api/alexa/homepage/hub/refresh',
+    '/api/philo/personal/hub', '/api/philo/personal/center/tab',
+    '/api/rainbow/message/sync', '/api/winnie/user/unread/msg/num',
+    '/api/aristotle/query_order_list_tabs_element', '/api/oak/integration/render',
+    '/search', '/order/100-200/shipping',
+  ]) {
+    assert.deepEqual(mapLocalMatches(`https://api.pinduoduo.com${endpoint}?x=1`), [], endpoint);
+  }
+  assert.deepEqual(mapLocalMatches('https://api.pinduoduo.com.example/api/cappuccino/splash'), []);
+});
+
+test('keeps the native module identity and publishes v24 metadata', () => {
+  assert.match(moduleText, /^#!name=拼多多去广告（QingRex 原生兼容）$/m);
+  assert.match(moduleText, /^#!desc=.*保留首页商品、订单角标及业务功能。v24$/m);
+});
+
+test('popup rewrite empties the top-level promotional list and preserves other fields', {
+  skip: spawnSync('jq', ['--version'], { stdio: 'ignore' }).status !== 0,
+}, () => {
+  const rule = section('Body Rewrite', 'Map Local').split('\n').find((line) => line.includes('flow\\/'));
+  assert.ok(rule);
+  const [, regex, program] = rule.match(/^http-response-jq (\S+) '(.+)'$/);
+  const pattern = new RegExp(regex);
+  assert.equal(pattern.test('https://api.yangkeduo.com/api/flow/hungary/window/global/app_popup?x=1'), true);
+  assert.equal(pattern.test('https://api.pinduoduo.com/api/alexa/homepage/hub?x=1'), false);
+  assert.equal(pattern.test('https://api.pinduoduo.com/api/flow/hungary/window/global/service'), false);
+
+  const fixtures = [
+    [{ success: true, list: [{ id: 'promo' }], extra: { list: ['keep'] } },
+      { success: true, list: [], extra: { list: ['keep'] } }],
+    [{ success: true, list: { code: 1 } }, { success: true, list: { code: 1 } }],
+    [{ success: true }, { success: true }],
+    [[{ list: ['keep'] }], [{ list: ['keep'] }]],
+  ];
+  for (const [original, expected] of fixtures) {
+    const run = spawnSync('jq', ['-c', program], { input: JSON.stringify(original), encoding: 'utf8' });
+    assert.equal(run.status, 0, run.stderr);
+    assert.deepEqual(JSON.parse(run.stdout), expected);
+  }
+});
+
+test('keeps long-connection experiments out of the default module', () => {
+  const experiment = fs.readFileSync(titanPath, 'utf8');
+  assert.doesNotMatch(moduleText, /titan-mt|36\.152\.46\.|81\.69\.105\.47|PinduoduoTitanExperiment/);
+  assert.match(experiment, /^DOMAIN,titan-mt\.pinduoduo\.com,REJECT-NO-DROP,/m);
+  const rules = experiment.split('\n').filter((line) => line.startsWith('AND,'));
+  assert.deepEqual(rules.map((line) => [...line.matchAll(/IP-CIDR,[\d.]+\/32,no-resolve/g)].length), [16, 1, 3]);
+  assert.ok(rules.every((line) => line.includes('(HOSTNAME-TYPE,IPv4)') && line.includes('(PROTOCOL,TCP)')));
+  assert.match(rules[1], /36\.152\.46\.3\/32,no-resolve\),\(DEST-PORT,443\)/);
+  assert.match(rules[2], /\(DEST-PORT,80\).*36\.152\.46\.13\/32,no-resolve/);
+  assert.doesNotMatch(experiment, /^\[(Body Rewrite|Map Local|MITM|Script|General)\]$/m);
 });
 
 test('v15 covers both Pinduoduo API hostnames after the 8.23 chat and personal regression', {
@@ -124,15 +184,15 @@ test('v15 covers both Pinduoduo API hostnames after the 8.23 chat and personal r
     }), '8.23 still downloads recommendation images without a visible JSON source');
   }
 
-  const protectedHostPattern = 'api\\.(?:pinduoduo|yangkeduo)\\.com';
-  const mapLocal = section('Map Local', 'MITM');
   for (const endpoint of [
-    'api\\/zaire_biz\\/chat\\/resource\\/get_list_data',
-    'api\\/caterham\\/v3\\/query\\/new_chat_group',
-    'api\\/alexa\\/goods\\/back_up',
-    'api\\/caterham\\/v3\\/query\\/personal',
+    '/api/zaire_biz/chat/resource/get_list_data',
+    '/api/caterham/v3/query/new_chat_group',
+    '/api/alexa/goods/back_up',
+    '/api/caterham/v3/query/personal',
   ]) {
-    assert.ok(mapLocal.includes(`${protectedHostPattern}\\/${endpoint}`));
+    for (const host of ['api.pinduoduo.com', 'api.yangkeduo.com']) {
+      assert.equal(mapLocalMatches(`https://${host}${endpoint}?x=1`).length, 1);
+    }
   }
 
   const mitm = moduleText.split('[MITM]\n', 2)[1];
@@ -405,14 +465,13 @@ test('v11 fully passes through homepage hub after v10 still modified complete pa
 test('passes through shared homepage cells while retaining dedicated chat and personal rules', () => {
   assert.equal(moduleText.includes('api\\/alexa\\/cells\\/hub\\/v3'), false);
 
-  const mapLocal = section('Map Local', 'MITM');
   for (const endpoint of [
-    'api\\/zaire_biz\\/chat\\/resource\\/get_list_data',
-    'api\\/caterham\\/v3\\/query\\/new_chat_group',
-    'api\\/alexa\\/goods\\/back_up',
-    'api\\/caterham\\/v3\\/query\\/personal',
+    '/api/zaire_biz/chat/resource/get_list_data',
+    '/api/caterham/v3/query/new_chat_group',
+    '/api/alexa/goods/back_up',
+    '/api/caterham/v3/query/personal',
   ]) {
-    assert.ok(mapLocal.includes(endpoint), `${endpoint} protection must stay`);
+    assert.equal(mapLocalMatches(`https://api.pinduoduo.com${endpoint}?x=1`).length, 1);
   }
 });
 

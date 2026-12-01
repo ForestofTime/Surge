@@ -1,0 +1,18 @@
+#!name=拼多多 Titan 对照测试
+#!desc=短时诊断长连接，可能影响实时聊天或推送；测试后立即停用。
+#!author=ForestofTime, ZenmoFeiShi（QX 目标来源）
+#!category=Diagnostics
+#!homepage=https://github.com/ForestofTime/Surge/blob/main/docs/pinduoduo-community-merge.md
+#!date=2026-12-01
+
+[Rule]
+# 与主模块并用时，主模块已有 titan.pinduoduo.com；这里只补另一个精确域名。
+DOMAIN,titan-mt.pinduoduo.com,REJECT-NO-DROP,extended-matching,pre-matching
+
+# 2026-11-04 怎么肥事 QX 的 16 个地址，仅匹配 IPv4 字面目标的 80/443 TCP，不解析业务域名。
+# https://github.com/ZenmoFeiShi/Qx/blob/baa022c0db9d63ae8247ee66160b1de62931b305/Pinduoduo.snippet
+AND,((HOSTNAME-TYPE,IPv4),(PROTOCOL,TCP),(OR,((DEST-PORT,80),(DEST-PORT,443))),(OR,((IP-CIDR,81.69.105.47/32,no-resolve),(IP-CIDR,81.69.104.17/32,no-resolve),(IP-CIDR,81.69.104.33/32,no-resolve),(IP-CIDR,81.69.204.21/32,no-resolve),(IP-CIDR,81.69.105.56/32,no-resolve),(IP-CIDR,81.69.116.33/32,no-resolve),(IP-CIDR,49.235.102.145/32,no-resolve),(IP-CIDR,49.235.102.190/32,no-resolve),(IP-CIDR,49.235.102.235/32,no-resolve),(IP-CIDR,111.231.130.223/32,no-resolve),(IP-CIDR,212.129.232.162/32,no-resolve),(IP-CIDR,111.231.95.17/32,no-resolve),(IP-CIDR,183.194.214.14/32,no-resolve),(IP-CIDR,183.194.214.20/32,no-resolve),(IP-CIDR,183.194.214.21/32,no-resolve),(IP-CIDR,117.185.244.145/32,no-resolve)))),REJECT-NO-DROP
+
+# 8.33.0 对照里见到的候选直连；精确到 IP 和已见端口，不封整个网段。
+AND,((HOSTNAME-TYPE,IPv4),(PROTOCOL,TCP),(IP-CIDR,36.152.46.3/32,no-resolve),(DEST-PORT,443)),REJECT-NO-DROP
+AND,((HOSTNAME-TYPE,IPv4),(PROTOCOL,TCP),(DEST-PORT,80),(OR,((IP-CIDR,36.152.46.3/32,no-resolve),(IP-CIDR,36.152.46.13/32,no-resolve),(IP-CIDR,36.152.46.15/32,no-resolve)))),REJECT-NO-DROP
