@@ -50,10 +50,10 @@ async function importAesKey(mode) {
   ]);
 }
 
-async function decryptResponse(mode) {
+async function decryptResponse(mode, envelope) {
   let ciphertext = $response.body;
   if (mode === 1) {
-    ciphertext = JSON.parse(ciphertext).body;
+    ciphertext = (envelope || JSON.parse(ciphertext)).body;
   }
   if (typeof ciphertext !== 'string' || !ciphertext) {
     throw new Error('empty ciphertext');
@@ -66,14 +66,29 @@ async function decryptResponse(mode) {
   return JSON.parse(decoder.decode(plaintext));
 }
 
-async function encryptResponse(payload, mode) {
+async function encryptResponse(payload, mode, envelope) {
   const ciphertext = await crypto.subtle.encrypt(
     { name: 'AES-CBC', iv: encoder.encode(AES_IV) },
     await importAesKey(mode),
     encoder.encode(JSON.stringify(payload)),
   );
   const body = encodeBase64(new Uint8Array(ciphertext));
-  return mode === 1 ? JSON.stringify({ body }) : body;
+  return mode === 1 ? JSON.stringify({ ...envelope, body }) : body;
+}
+
+// 独立开屏模块不写入完整版的业务开关，也不为未知版本补造字段。
+function cleanSplashOnly(payload) {
+  const body = payload && payload.rspBody;
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return false;
+  if (!('startImgurl' in body || 'sdkAdWaitTime' in body)) return false;
+  let changed = false;
+  for (const [key, value] of Object.entries({ startImgurl: '', actionUrl: '', sdkAdWaitTime: -1 })) {
+    if (Object.prototype.hasOwnProperty.call(body, key) && body[key] !== value) {
+      body[key] = value;
+      changed = true;
+    }
+  }
+  return changed;
 }
 
 function cleanStartInit(payload) {
@@ -134,17 +149,25 @@ function cleanPayload(payload, pathname) {
 
 (async () => {
   try {
+    const splashOnly = typeof $argument === 'string' && $argument === 'splash-only';
+    if (splashOnly && Number($response.status) !== 200) return $done({});
     const decryptMode = getMode('x-pen');
     const encryptMode = getMode('r-token');
-    const payload = await decryptResponse(decryptMode);
-    const pathname = new URL($request.url).pathname;
-    if (!cleanPayload(payload, pathname)) {
-      $done({});
-      return;
+    let envelope;
+    if (splashOnly && /^\s*\{/.test($response.body)) {
+      envelope = JSON.parse($response.body);
+      if (envelope.rspBody) {
+        return $done(cleanSplashOnly(envelope) ? { body: JSON.stringify(envelope) } : {});
+      }
     }
-    $done({ body: await encryptResponse(payload, encryptMode) });
+    const payload = await decryptResponse(decryptMode, envelope);
+    const changed = splashOnly
+      ? cleanSplashOnly(payload)
+      : cleanPayload(payload, new URL($request.url).pathname);
+    if (!changed) return $done({});
+    $done({ body: await encryptResponse(payload, encryptMode, envelope) });
   } catch (error) {
-    console.log(`中国移动去广告：响应透传（${error.message}）`);
+    console.log('中国移动去广告：响应无法处理，原样放行');
     $done({});
   }
 })();

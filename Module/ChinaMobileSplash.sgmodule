@@ -1,0 +1,15 @@
+#!name=中国移动仅去开屏
+#!desc=只处理中国移动 App 启动配置，与中国移动去广告完整版二选一。v1
+#!author=RuCu6（匹配规则） / ForestofTime（Surge 适配）
+#!category=AdBlock
+#!homepage=https://github.com/ForestofTime/Surge
+#!raw-url=https://raw.githubusercontent.com/ForestofTime/Surge/main/Module/ChinaMobileSplash.sgmodule
+#!date=2026-12-14
+
+# 来源：https://github.com/Uu1819/Uu1819/blob/99ac4b4f8b7a37eac5ce9a13e5cccee538dc4119/rules/MyBlockAds.source.lpx#L513-L514
+# cmcc_splash_ads：沿用两域名及 200 条件，收窄至启动路径；响应处理使用本仓库脚本。
+[Script]
+中国移动-仅去开屏 = type=http-response,pattern=(?i)^https://(?:client\.app\.coc|clientaccess)\.10086\.cn/biz-orange/DN/init/startInit/?(?:\?.*)?$,script-path=https://raw.githubusercontent.com/ForestofTime/Surge/main/JS/ChinaMobileAds.js?v=2,argument=splash-only,requires-body=true,max-size=1048576,timeout=10,engine=webview
+
+[MITM]
+hostname = %APPEND% client.app.coc.10086.cn, clientaccess.10086.cn

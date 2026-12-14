@@ -69,6 +69,7 @@
 | 44 | `Module/AmapAds.sgmodule` | 高德地图广告净化 | AdBlock | 整合墨鱼完整规则与现有高德净化，内置高德前置处理。v8 | [Raw](https://raw.githubusercontent.com/ForestofTime/Surge/main/Module/AmapAds.sgmodule) | [导入](surge:///install-module?url=https%3A%2F%2Fraw.githubusercontent.com%2FForestofTime%2FSurge%2Fmain%2FModule%2FAmapAds.sgmodule) |
 | 45 | `Module/XimalayaAds.sgmodule` | 喜马拉雅净化（金币兼容） | AdBlock | 清理开屏及首页推广，保留金币加载与激励功能。v3 | [Raw](https://raw.githubusercontent.com/ForestofTime/Surge/main/Module/XimalayaAds.sgmodule) | [导入](surge:///install-module?url=https%3A%2F%2Fraw.githubusercontent.com%2FForestofTime%2FSurge%2Fmain%2FModule%2FXimalayaAds.sgmodule) |
 | 46 | `Module/PinduoduoTitanExperiment.sgmodule` | 拼多多 Titan 对照测试 | Diagnostics | 可选短时诊断；可能影响实时消息，测试后立即停用。 | [Raw](https://raw.githubusercontent.com/ForestofTime/Surge/main/Module/PinduoduoTitanExperiment.sgmodule) | [导入](surge:///install-module?url=https%3A%2F%2Fraw.githubusercontent.com%2FForestofTime%2FSurge%2Fmain%2FModule%2FPinduoduoTitanExperiment.sgmodule) |
+| 47 | `Module/ChinaMobileSplash.sgmodule` | 中国移动仅去开屏 | AdBlock | 仅改写两个域名的启动配置。与第 4 项二选一，避免同时使用第 23 项的 `startInit` 拒绝规则。v1 | [Raw](https://raw.githubusercontent.com/ForestofTime/Surge/main/Module/ChinaMobileSplash.sgmodule) | [导入](surge:///install-module?url=https%3A%2F%2Fraw.githubusercontent.com%2FForestofTime%2FSurge%2Fmain%2FModule%2FChinaMobileSplash.sgmodule) |
 
 高德模块引用 JS 响应脚本，两份 JQ 源文件独立保存在 JS 目录；来源、兼容要求与验收边界见 [说明](docs/amap-native-conversion.md)。
 

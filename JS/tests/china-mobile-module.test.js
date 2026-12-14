@@ -11,6 +11,8 @@ const scriptPath = path.join(repoRoot, 'JS/ChinaMobileAds.js');
 const readIfPresent = (file) => (fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '');
 const moduleText = readIfPresent(modulePath);
 const scriptText = readIfPresent(scriptPath);
+const splashModule = fs.readFileSync(path.join(repoRoot, 'Module/ChinaMobileSplash.sgmodule'), 'utf8');
+const splashArgument = splashModule.match(/,argument=([^,]+)/)[1];
 
 const KEYS = {
   default: Buffer.from('UVic06tpXgMNiApm'),
@@ -36,11 +38,13 @@ function decryptPayload(body, mode = 14) {
   ]).toString('utf8'));
 }
 
-async function runScript({ url, data, decryptMode = 14, encryptMode = 14, rawBody }) {
+async function runScript({ url, data, decryptMode = 14, encryptMode = 14, rawBody, argument, status = 200 }) {
   let result;
   const execution = vm.runInNewContext(scriptText, {
     $request: { url },
+    $argument: argument,
     $response: {
+      status,
       body: rawBody ?? encryptPayload(data, decryptMode),
       headers: { 'X-Pen': String(decryptMode), 'R-Token': String(encryptMode) },
     },
@@ -58,6 +62,50 @@ async function runScript({ url, data, decryptMode = 14, encryptMode = 14, rawBod
   await execution;
   return result;
 }
+
+test('splash module matches only the two startup endpoints from MyBlockAds', () => {
+  assert.deepEqual(splashModule.match(/^\[.+\]$/gm), ['[Script]', '[MITM]']);
+  assert.equal(splashModule.match(/type=http-response/g).length, 1);
+  assert.match(splashModule, /\/JS\/ChinaMobileAds\.js\?v=2,argument=splash-only,requires-body=true/);
+  assert.match(splashModule, /^hostname = %APPEND% client\.app\.coc\.10086\.cn, clientaccess\.10086\.cn$/m);
+  const pattern = splashModule.match(/,pattern=([^,]+)/)[1];
+  assert.ok(pattern.startsWith('(?i)'));
+  const re = new RegExp(pattern.slice(4), 'i');
+  for (const host of ['client.app.coc.10086.cn', 'clientaccess.10086.cn']) {
+    const base = 'https://' + host + '/biz-orange/DN/init/startInit';
+    for (const suffix of ['', '?a=1', '/']) assert.ok(re.test(base + suffix));
+    for (const suffix of ['More', '/other', '.backup']) assert.ok(!re.test(base + suffix));
+    assert.ok(!re.test(base.replace('https:', 'http:')));
+    assert.ok(!re.test(base.replace(host, 'h.app.coc.10086.cn')));
+    assert.ok(!re.test(base.replace('/init/startInit', '/uamonekeylogin/autoLogin')));
+  }
+});
+
+test('splash mode preserves business switches and envelope across response formats', async () => {
+  const url = 'https://clientaccess.10086.cn/biz-orange/DN/init/startInit?a=1';
+  const data = { rspBody: { startImgurl: 'ad', actionUrl: 'link', sdkAdWaitTime: 3,
+    riskSwitch: '0', mZoneSwitchState: '1', appletLogSwitch: '1', gsmIsShow: '1', keep: true } };
+  const expected = { rspBody: { ...data.rspBody, startImgurl: '', actionUrl: '', sdkAdWaitTime: -1 } };
+  for (const mode of [1, 2, 14, 'plain']) {
+    let rawBody = mode === 'plain' ? JSON.stringify(data) : encryptPayload(data, mode);
+    if (mode === 1) rawBody = JSON.stringify({ ...JSON.parse(rawBody), trace: 'keep' });
+    const result = await runScript({ url, argument: splashArgument, rawBody, decryptMode: mode, encryptMode: mode });
+    if (mode === 1) assert.equal(JSON.parse(result.body).trace, 'keep');
+    assert.deepEqual(mode === 'plain' ? JSON.parse(result.body) : decryptPayload(result.body, mode), expected);
+  }
+});
+
+test('splash mode passes through errors, unknown shapes and already clean data', async () => {
+  const url = 'https://client.app.coc.10086.cn/biz-orange/DN/init/startInit';
+  for (const input of [
+    { status: 403, data: { rspBody: { startImgurl: 'keep' } } },
+    { rawBody: 'invalid' },
+    { data: { rspBody: { actionUrl: 'business' } } },
+    { data: { rspBody: { startImgurl: '' } } },
+  ]) {
+    assert.equal(JSON.stringify(await runScript({ url, argument: splashArgument, ...input })), '{}');
+  }
+});
 
 test('publishes a bounded repository-native China Mobile module', () => {
   assert.ok(moduleText, 'Module/ChinaMobile.sgmodule must exist');
