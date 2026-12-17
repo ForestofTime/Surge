@@ -266,10 +266,10 @@ test('AVIF splash bypasses the GIF Map Local and receives actual AVIF bytes', ()
   assert.deepEqual(runRequest(url.replace('s1125x2436', 's240x240'), {}), {}, 'product AVIF must pass');
 });
 
-test('publishes a splash-only native Surge module', () => {
+test('publishes the v32 module with one API response dispatcher and local settings', () => {
   assert.match(moduleText, /^#!name=京东去开屏$/m);
-  assert.match(moduleText, /清理京东开屏及疑似素材，可能影响权益页大图、商品图和视频/);
-  assert.match(moduleText, /v31$/m);
+  assert.match(moduleText, /^#!desc=.*首页精简.*v32$/m);
+  assert.match(moduleText, /^#!arguments=.*home_clean:false/m);
   assert.match(
     moduleText,
     /^#!raw-url=https:\/\/raw\.githubusercontent\.com\/ForestofTime\/Surge\/main\/Module\/JingdongAds\.sgmodule$/m
@@ -277,23 +277,26 @@ test('publishes a splash-only native Surge module', () => {
 
   for (const removed of [
     'JingdongAds.js',
-    'functionId',
     'jddebug.com',
-    'uniformRecommend',
-    'personinfoBusiness',
     'cartCouponRecommendGoods',
   ]) {
-    assert.equal(moduleText.includes(removed), false, removed + ' must not remain in the splash-only module');
+    assert.equal(moduleText.includes(removed), false, removed + ' must not be included');
   }
 
   assert.match(moduleText, /^京东-主页面启动视频跳过 = type=http-request,/m);
   assert.match(moduleText, /\/JS\/JingdongSplash\.js\?v=31/);
-  assert.match(moduleText, /京东-开屏配置清理 = type=http-response,.*JingdongSplashConfig\.js\?v=31, requires-body=true/);
+  assert.match(moduleText, /京东-开屏配置清理 = type=http-response,.*JingdongSplashConfig\.js\?v=32, requires-body=true/);
   assert.match(moduleText, /^京东-主页面启动流跳过 = type=http-request,/m);
 });
 
-test('keeps only the QUIC fallbacks required by the confirmed splash paths', () => {
-  assert.deepEqual(sectionLines(moduleText, 'Rule'), [
+test('limits non-HTTPS interception to core gateways and preserves media fallbacks', () => {
+  const rules = sectionLines(moduleText, 'Rule');
+  assert.deepEqual(rules.filter(r => r.includes('DEST-PORT')), ['api.m.jd.com', 'beta-api.m.jd.com'].map(host =>
+    'AND,((DOMAIN,' + host + ',extended-matching),(DEST-PORT,443),(NOT,((PROTOCOL,HTTPS)))),REJECT-NO-DROP'));
+  assert.ok(!rules.some(r => r.includes('DIRECT') || r.includes('DOMAIN-SUFFIX')));
+  assert.ok(rules.some(r => r.startsWith('IP-CIDR6,') && r.includes('/128,')));
+  assert.ok(rules.some(r => r.startsWith('DOMAIN,httpdns.jdcloud.com,')));
+  assert.deepEqual(rules.filter(r => r.includes('PROTOCOL, UDP')), [
     'AND, ((PROTOCOL, UDP), (DOMAIN, m.360buyimg.com)), REJECT',
     'AND, ((PROTOCOL, UDP), (DOMAIN, m15.360buyimg.com)), REJECT',
     'AND, ((PROTOCOL, UDP), (DOMAIN, vod.300hu.com)), REJECT',
@@ -346,9 +349,9 @@ test('HTTPDNS fallback maps only the two HAR-confirmed paths to an empty 404', (
   ]) assert.equal(pattern.test(url), false, 'unconfirmed business path stays out');
 });
 
-test('limits MITM to the confirmed splash delivery hosts', () => {
+test('limits MITM to the API, settings and media hosts', () => {
   assert.deepEqual(sectionLines(moduleText, 'MITM'), [
-    'hostname = %APPEND% api.m.jd.com, dns.jd.com, m.360buyimg.com, m15.360buyimg.com, img30.360buyimg.com, vod.300hu.com, jvod.300hu.com, discover.300hu.com, storage.360buyimg.com',
+    'hostname = %APPEND% api.m.jd.com, beta-api.m.jd.com, api-ai.jd.com, color.jddj.com, pro.m.jd.com, dns.jd.com, m.360buyimg.com, m15.360buyimg.com, img30.360buyimg.com, vod.300hu.com, jvod.300hu.com, discover.300hu.com, storage.360buyimg.com',
     'tcp-connection = true',
   ]);
 });
@@ -532,10 +535,10 @@ test('fixture: every blocked launch video carries the launch-player Referer and 
   }
 });
 
-test('README describes the reduced scope and keeps the one-click import link', () => {
+test('README describes optional home cleaning and keeps the one-click import link', () => {
   assert.match(
     readmeText,
-    /`Module\/JingdongAds\.sgmodule` \| 京东去开屏 \| AdBlock \| 清理京东开屏及疑似素材，可能影响权益页大图、商品图和视频/
+    /`Module\/JingdongAds\.sgmodule` \| 京东去开屏 \| AdBlock \| .*去广告设置.*首页精简，默认关闭.*v32/
   );
   assert.match(
     readmeText,

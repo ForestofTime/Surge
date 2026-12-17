@@ -188,7 +188,7 @@ test('basicConfig guards reject unrelated function identifiers, hosts and paths'
   const input = JSON.stringify({ data: { JDMessage: { socketmonitor: { isSocketReport: 1 } } } });
   for (const url of [
     'https://api.m.jd.com/?functionId=basicConfigExtra',
-    'https://api.m.jd.com/?functionId=basicConfig',
+    'https://api.m.jd.com/api/extra?functionId=basicConfig',
     'https://api.m.jd.com.evil.test/?functionId=basicConfig',
     'https://api.m.jd.com/other.action?functionId=basicConfig',
   ]) assert.deepEqual(run(input, url), {});

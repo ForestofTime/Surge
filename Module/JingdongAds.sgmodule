@@ -1,19 +1,44 @@
 #!name=京东去开屏
-#!desc=清理京东开屏及疑似素材，可能影响权益页大图、商品图和视频。v31
+#!desc=清理开屏、购物车和我的推荐；我的 → 设置 → 去广告设置可选首页精简。素材兜底可能影响大图及视频。v32
 #!author=ForestofTime
 #!category=AdBlock
 #!homepage=https://github.com/ForestofTime/Surge
 #!raw-url=https://raw.githubusercontent.com/ForestofTime/Surge/main/Module/JingdongAds.sgmodule
-#!arguments=search_preload:true
-#!arguments-desc=默认额外过滤搜索视频；设为 false 可关闭搜索扩展，已知素材路径仍会拦截。
+#!arguments=search_preload:true,home_clean:false
+#!arguments-desc=home_clean：首页精简默认关闭，京东内保存的设置优先。search_preload：默认额外过滤搜索视频，关闭后仍拦截已知素材路径。
+
+# 参考 Hey-sayiwanna/JDPure v22（脚本 v23）：
+# https://github.com/Hey-sayiwanna/Surge-Modules/tree/22c8c8e927752912fd85ab953fb3a00776eab769
+# 不与 JDPure 叠加；同一响应只执行首个匹配脚本。
 
 [Rule]
+# 仅两个已接管的核心网关限制非 HTTPS 的 443 连接，搜索、支付及外链不套用此规则。
+AND,((DOMAIN,api.m.jd.com,extended-matching),(DEST-PORT,443),(NOT,((PROTOCOL,HTTPS)))),REJECT-NO-DROP
+AND,((DOMAIN,beta-api.m.jd.com,extended-matching),(DEST-PORT,443),(NOT,((PROTOCOL,HTTPS)))),REJECT-NO-DROP
+AND,((DOMAIN,api-ai.jd.com,extended-matching),(PROTOCOL,QUIC)),REJECT-NO-DROP
+AND,((DOMAIN,color.jddj.com,extended-matching),(PROTOCOL,QUIC)),REJECT-NO-DROP
+AND,((DOMAIN,pro.m.jd.com,extended-matching),(PROTOCOL,QUIC)),REJECT-NO-DROP
+AND,((DOMAIN,dns.jd.com,extended-matching),(PROTOCOL,QUIC)),REJECT-NO-DROP
+# 保留 dns.jd.com 的路径级 404，补充 HTTPDNS 服务及社区确认的双栈地址。
+DOMAIN,httpdns.jdcloud.com,REJECT-NO-DROP,extended-matching,pre-matching
+IP-CIDR,101.124.19.122/32,REJECT-NO-DROP,no-resolve,pre-matching
+IP-CIDR,103.224.222.208/32,REJECT-NO-DROP,no-resolve,pre-matching
+IP-CIDR,106.39.206.21/32,REJECT-NO-DROP,no-resolve,pre-matching
+IP-CIDR,106.39.206.25/32,REJECT-NO-DROP,no-resolve,pre-matching
+IP-CIDR,106.39.206.70/32,REJECT-NO-DROP,no-resolve,pre-matching
+IP-CIDR6,2402:db40:5100:1011::5/128,REJECT-NO-DROP,no-resolve,pre-matching
 # 正常模式禁用开屏素材主机的 QUIC，使请求回落到可由 Map Local 或脚本处理的 HTTP/2。
 AND, ((PROTOCOL, UDP), (DOMAIN, m.360buyimg.com)), REJECT
 AND, ((PROTOCOL, UDP), (DOMAIN, m15.360buyimg.com)), REJECT
 AND, ((PROTOCOL, UDP), (DOMAIN, vod.300hu.com)), REJECT
 AND, ((PROTOCOL, UDP), (DOMAIN, discover.300hu.com)), REJECT
 AND, ((PROTOCOL, UDP), (DOMAIN, storage.360buyimg.com)), REJECT
+
+[Header Rewrite]
+# 仅目标请求不协商额外报文加密或字典压缩；保留正常 HTTPS。
+^https?:\/\/(?:(?:beta-)?api\.m\.jd\.com|api-ai\.jd\.com|color\.jddj\.com)\/(?:client\.action|api)?\?(?:[^#]*&)?functionId=(?:start|startup|basicConfig|queryMaterialAdverts|xview2Config|cart|uniformRecommend6|personinfoBusiness|myjdSetBusiness|welcomeHome|uniformRecommend9[a-z]?)(?:&|$) header-del j-e-c
+^https?:\/\/(?:(?:beta-)?api\.m\.jd\.com|api-ai\.jd\.com|color\.jddj\.com)\/(?:client\.action|api)?\?(?:[^#]*&)?functionId=(?:start|startup|basicConfig|queryMaterialAdverts|xview2Config|cart|uniformRecommend6|personinfoBusiness|myjdSetBusiness|welcomeHome|uniformRecommend9[a-z]?)(?:&|$) header-del j-e-h
+^https?:\/\/(?:(?:beta-)?api\.m\.jd\.com|api-ai\.jd\.com|color\.jddj\.com)\/(?:client\.action|api)?\?(?:[^#]*&)?functionId=(?:start|startup|basicConfig|queryMaterialAdverts|xview2Config|cart|uniformRecommend6|personinfoBusiness|myjdSetBusiness|welcomeHome|uniformRecommend9[a-z]?)(?:&|$) header-del available-dictionary
 
 [Map Local]
 # Loon 抓包中的 HTTPDNS 空 404 语义，仅限已观测的两个路径。
@@ -32,7 +57,8 @@ AND, ((PROTOCOL, UDP), (DOMAIN, storage.360buyimg.com)), REJECT
 
 [Script]
 # 社区开屏配置逻辑：兼容 URL/POST 入口和明文/Base64；脚本内校验开屏结构。
-京东-开屏配置清理 = type=http-response, pattern=^https?:\/\/api\.m\.jd\.com\/client\.action(?:\?|$), script-path=https://raw.githubusercontent.com/ForestofTime/Surge/main/JS/JingdongSplashConfig.js?v=31, requires-body=true, max-size=2097152, timeout=10
+京东-开屏配置清理 = type=http-response, pattern=(?:^https?:\/\/(?:(?:beta-)?api\.m\.jd\.com|api-ai\.jd\.com|color\.jddj\.com)\/(?:client\.action|api)?\?(?:[^#]*&)?functionId=(?:start|startup|basicConfig|queryMaterialAdverts|xview2Config|cart|uniformRecommend6|personinfoBusiness|myjdSetBusiness|welcomeHome|uniformRecommend9[a-z]?)(?:&|$)|^https?:\/\/api\.m\.jd\.com\/client\.action(?:\?(?!(?:[^#]*&)?functionId=)[^#]*)?$), script-path=https://raw.githubusercontent.com/ForestofTime/Surge/main/JS/JingdongSplashConfig.js?v=32, requires-body=true, max-size=2097152, timeout=10, argument="{{{home_clean}}}"
+京东-去广告设置 = type=http-request, pattern=^https:\/\/pro\.m\.jd\.com\/forestoftime-jd\/settings(?:\?|$), script-path=https://raw.githubusercontent.com/ForestofTime/Surge/main/JS/JingdongSettings.js?v=32, requires-body=true, max-size=4096, timeout=5, argument="{{{home_clean}}}"
 # 已知素材路径不限页面；可能影响正常商品视频。
 京东-主页面启动视频跳过 = type=http-request, pattern=^https?:\/\/vod\.300hu\.com\/[^?]*\.(?:mp4|m3u8|ts)(?:\?.*)?$, script-path=https://raw.githubusercontent.com/ForestofTime/Surge/main/JS/JingdongSplash.js?v=31, argument="{{{search_preload}}}", timeout=10
 京东-主页面启动流跳过 = type=http-request, pattern=^https?:\/\/discover\.300hu\.com\/[^?]*\.(?:mp4|m3u8|ts)(?:\?.*)?$, script-path=https://raw.githubusercontent.com/ForestofTime/Surge/main/JS/JingdongSplash.js?v=31, argument="{{{search_preload}}}", timeout=10
@@ -45,5 +71,5 @@ AND, ((PROTOCOL, UDP), (DOMAIN, storage.360buyimg.com)), REJECT
 京东-屏幕尺寸素材过滤 = type=http-response, pattern=^https?:\/\/(?:m|m15|img30)\.360buyimg\.com\/(?:mobilecms\/jfs\/[^?]+|ceco\/s(?:1125x2436|1170x2532|1242x2688|1284x2778|1290x2796|1320x2868)_jfs\/[^?]+)(?:\?.*)?$, script-path=https://raw.githubusercontent.com/ForestofTime/Surge/main/JS/JingdongFullscreenImage.js?v=31, requires-body=true, binary-body-mode=true, max-size=4194304, timeout=10
 
 [MITM]
-hostname = %APPEND% api.m.jd.com, dns.jd.com, m.360buyimg.com, m15.360buyimg.com, img30.360buyimg.com, vod.300hu.com, jvod.300hu.com, discover.300hu.com, storage.360buyimg.com
+hostname = %APPEND% api.m.jd.com, beta-api.m.jd.com, api-ai.jd.com, color.jddj.com, pro.m.jd.com, dns.jd.com, m.360buyimg.com, m15.360buyimg.com, img30.360buyimg.com, vod.300hu.com, jvod.300hu.com, discover.300hu.com, storage.360buyimg.com
 tcp-connection = true
