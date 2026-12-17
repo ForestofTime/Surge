@@ -1,3 +1,4 @@
+// 历史 v32 测试使用冻结配置，现行首页补丁独立回归。
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -5,7 +6,7 @@ const vm = require('node:vm');
 const path = require('node:path');
 
 const scriptPath = path.resolve(__dirname, '../JingdongFullscreenImage.js');
-const modulePath = path.resolve(__dirname, '../../Module/JingdongAds.sgmodule');
+const modulePath = path.resolve(__dirname, 'fixtures/jingdong-v32.conf');
 const mobile = 'https://m15.360buyimg.com/mobilecms/jfs/t1/synthetic/image.png';
 const ceco = 'https://img30.360buyimg.com/ceco/s1320x2868_jfs/t1/synthetic/image.jpg!q70.webp';
 

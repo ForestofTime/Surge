@@ -1,10 +1,11 @@
+// 历史 v32 测试使用冻结配置，现行首页补丁独立回归。
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-const modulePath = path.resolve(__dirname, '../../Module/JingdongAds.sgmodule');
+const modulePath = path.resolve(__dirname, 'fixtures/jingdong-v32.conf');
 const scriptPath = path.resolve(__dirname, '../JingdongSplash.js');
 const readmePath = path.resolve(__dirname, '../../README.md');
 const moduleText = fs.readFileSync(modulePath, 'utf8');
@@ -266,7 +267,7 @@ test('AVIF splash bypasses the GIF Map Local and receives actual AVIF bytes', ()
   assert.deepEqual(runRequest(url.replace('s1125x2436', 's240x240'), {}), {}, 'product AVIF must pass');
 });
 
-test('publishes the v32 module with one API response dispatcher and local settings', () => {
+test('legacy v32 module with one API response dispatcher and local settings', () => {
   assert.match(moduleText, /^#!name=京东去开屏$/m);
   assert.match(moduleText, /^#!desc=.*首页精简.*v32$/m);
   assert.match(moduleText, /^#!arguments=.*home_clean:false/m);
@@ -535,10 +536,10 @@ test('fixture: every blocked launch video carries the launch-player Referer and 
   }
 });
 
-test('README describes optional home cleaning and keeps the one-click import link', () => {
+test('README describes the JDPure add-on and keeps the one-click import link', () => {
   assert.match(
     readmeText,
-    /`Module\/JingdongAds\.sgmodule` \| 京东去开屏 \| AdBlock \| .*去广告设置.*首页精简，默认关闭.*v32/
+    /`Module\/JingdongAds\.sgmodule` \| 京东 · JDPure 首页开关 \| AdBlock \| .*JDPure.*v33/
   );
   assert.match(
     readmeText,

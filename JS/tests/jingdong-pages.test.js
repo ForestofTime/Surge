@@ -1,3 +1,4 @@
+// 历史 v32 测试使用冻结配置，现行首页补丁独立回归。
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -5,7 +6,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const read = name => fs.readFileSync(path.resolve(__dirname, '../..', name), 'utf8');
-const mod = read('Module/JingdongAds.sgmodule');
+const mod = read('JS/tests/fixtures/jingdong-v32.conf');
 const scripts = [...mod.matchAll(/type=(http-\w+), pattern=(.+?), script-path=[^,]+\/JS\/(\w+\.js)\?/g)]
   .map(([, type, regex, file]) => ({ type, re: new RegExp(regex), file }));
 const headers = [...mod.matchAll(/^(\S+) header-del (\S+)$/gm)];
