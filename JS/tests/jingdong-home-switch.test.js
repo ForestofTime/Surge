@@ -5,7 +5,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const read = file => fs.readFileSync(path.join(__dirname, '../..', file), 'utf8');
 const mod = read('Module/JingdongAds.sgmodule');
-const source = read('JS/JingdongHomeSwitch.js');
+const source = read('JS/JDPure.v23.home.js');
 const rules = [...mod.matchAll(/type=(http-\w+),pattern=(.*?),requires-body/g)]
   .map(m => ({ type: m[1], pattern: new RegExp(m[2]) }));
 const url = 'https://api.m.jd.com/client.action?functionId=welcomeHome';
@@ -29,37 +29,35 @@ function client(initial = {}) {
   }
   return {
     store,
-    home: data => JSON.parse(run({ url }, { body: JSON.stringify(data) }).body || JSON.stringify(data)),
+    home: (data, fid = 'welcomeHome') => JSON.parse(run({ url: url.replace('welcomeHome', fid) }, { body: JSON.stringify(data) }).body || JSON.stringify(data)),
     settings: (route, body, origin = 'https://pro.m.jd.com') =>
       run({ url: base + route, method: body ? 'POST' : 'GET', headers: { Origin: origin }, body }).response,
   };
 }
 
-test('add-on only handles settings and welcomeHome; all other requests stay with JDPure', () => {
-  assert.deepEqual(mod.match(/^\[.+\]$/gm), ['[Script]']);
-  assert.equal(rules.length, 2);
-  assert.equal(mod.match(/script-path=.*\/JS\/JingdongHomeSwitch\.js\?v=33/g).length, 2);
-  for (const fid of ['start', 'welcomeHome2', 'cart', 'basicConfig', 'myjdSetBusiness', 'personinfoBusiness', 'uniformRecommend6', 'uniformRecommend9c']) {
-    assert.ok(rules.every(r => !r.pattern.test(url.replace('welcomeHome', fid))));
+test('one module handles settings, home, splash, cart and mine', () => {
+  assert.equal(rules.length, 3);
+  assert.equal(mod.split('script-path=https://raw.githubusercontent.com/ForestofTime/Surge/main/JS/JDPure.v23.home.js').length - 1, 3);
+  for (const fid of ['start', 'welcomeHome', 'cart', 'basicConfig', 'myjdSetBusiness', 'personinfoBusiness', 'uniformRecommend6']) {
+    assert.equal(rules.filter(r => r.pattern.test(url.replace('welcomeHome', fid))).length, 1);
   }
-  assert.ok(!rules.some(r => r.pattern.test(base + 'settingsExtra')));
-  assert.ok(!rules.some(r => r.pattern.test(url.replace('.com/', '.com.example/'))));
+  const {home} = client();
+  assert.deepEqual(home({ floors: [{ data: { nodes: [{functionId: 'tongyong'}] } }] }, 'myjdSetBusiness')
+    .floors[0].data.nodes[0].jumpInfo.jumpUrl, base + 'settings');
 });
 
-test('one extra setting survives reload and resets to hidden', () => {
-  const { settings, store } = client({ keep_wallet: 1, extra: 7 });
-  const page = settings('settings').body;
-  assert.equal(page.match(/type="checkbox"/g).length, 6);
-  assert.match(page, /显示首页分类栏和快捷图标/);
-  assert.match(page, /name="keep_wallet" value="1" checked/);
-  assert.equal(settings('save', 'forest=33&keep_home_nav=1&keep_wallet=1').status, 200);
-  assert.match(settings('settings').body, /name="keep_home_nav" value="1" checked/);
-  assert.equal(JSON.parse(store.get('JDPure_settings')).extra, 7);
-  assert.equal(settings('save', 'forest=33', 'https://example.org').status, 403);
-  assert.equal(settings('save', 'invalid').status, 400);
-  assert.equal(settings('reset', 'forest=33').status, 200);
+test('six options, save and reset share the original JDPure store', () => {
+  const {settings,store} = client({keep_wallet: 1});
+  const page = () => JSON.parse(settings('settings').body.match(/var D=(.+?);var V=/)[1]);
+  assert.equal(page().items.length, 6);
+  assert.equal(page().cur.keep_home_nav, 0);
+  const data = {...page().cur, keep_home_nav: 1};
+  assert.equal(settings('save', JSON.stringify(data)).status, 200);
+  assert.equal(page().cur.keep_home_nav, 1);
+  assert.equal(page().cur.keep_wallet, 1);
+  assert.equal(settings('reset').status, 200);
   assert.equal(store.has('JDPure_settings'), false);
-  assert.doesNotMatch(settings('settings').body, /name="keep_home_nav" value="1" checked/);
+  assert.equal(page().cur.keep_home_nav, 0);
 });
 
 test('only the two navigation rows return; tabs, ordinary items and ad handling do not change', () => {
@@ -72,9 +70,9 @@ test('only the two navigation rows return; tabs, ordinary items and ad handling 
   assert.deepEqual(off.floorList.map(f => f.type), ['search', 'feeds']);
   assert.deepEqual(off.multipleTabs.content.data.map(t => t.tabName), ['首页', '秒送', '特价']);
   assert.equal(store.get('JDPure_tejia_channel'), 'sample');
-  assert.equal(settings('save', 'forest=33&top_keep_tejia=1&keep_home_nav=1').status, 200);
+  assert.equal(settings('save', '{"top_keep_tejia":1,"keep_home_nav":1}').status, 200);
   const on = home(data);
   assert.deepEqual(on, { ...off, floorList: [data.floorList[0], data.floorList[1], data.floorList[2], data.floorList[5]] });
-  assert.equal(settings('save', 'forest=33&top_keep_tejia=1').status, 200);
+  assert.equal(settings('save', '{"top_keep_tejia":1,"keep_home_nav":0}').status, 200);
   assert.deepEqual(home(data), off);
 });
