@@ -29,6 +29,7 @@ function client(initial = {}) {
   }
   return {
     store,
+    request: request => run(request),
     home: (data, fid = 'welcomeHome') => JSON.parse(run({ url: url.replace('welcomeHome', fid) }, { body: JSON.stringify(data) }).body || JSON.stringify(data)),
     settings: (route, body, origin = 'https://pro.m.jd.com') =>
       run({ url: base + route, method: body ? 'POST' : 'GET', headers: { Origin: origin }, body }).response,
@@ -36,14 +37,36 @@ function client(initial = {}) {
 }
 
 test('one module handles settings, home, splash, cart and mine', () => {
-  assert.equal(rules.length, 3);
-  assert.equal(mod.split('script-path=https://raw.githubusercontent.com/ForestofTime/Surge/main/JS/JDPure.v23.home.js').length - 1, 3);
+  assert.equal(rules.length, 4);
+  assert.equal(mod.split('script-path=https://raw.githubusercontent.com/ForestofTime/Surge/main/JS/JDPure.v23.home.js').length - 1, 4);
   for (const fid of ['start', 'welcomeHome', 'cart', 'basicConfig', 'myjdSetBusiness', 'personinfoBusiness', 'uniformRecommend6']) {
     assert.equal(rules.filter(r => r.pattern.test(url.replace('welcomeHome', fid))).length, 1);
   }
   const {home} = client();
   assert.deepEqual(home({ floors: [{ data: { nodes: [{functionId: 'tongyong'}] } }] }, 'myjdSetBusiness')
     .floors[0].data.nodes[0].jumpInfo.jumpUrl, base + 'settings');
+});
+
+test('order recommendation requests: list, pagination and detail only', () => {
+  const {request, home} = client();
+  const endpoint = url.replace('welcomeHome', 'uniformRecommend');
+  const post = (body, method = 'POST') => request({url: endpoint, method, body});
+  const form = (clientPageId, source, page = 1) =>
+    'client=apple&body=' + encodeURIComponent(JSON.stringify({clientPageId, source, page})) + '&v=1';
+  for (const [id, source, page] of [['OrderCenter_List',27,1], ['OrderCenter_List',27,2], ['OrderCenter_Detail_New',3,1]]) {
+    const {response} = post(form(id, source, page));
+    assert.equal(response.status, 200);
+    assert.deepEqual(JSON.parse(response.body), {code:'0', tabId:-1, wareInfoList:[], hasNext:false});
+  }
+  for (const body of [form('OrderCenter_List',3), form('OrderCenter_Detail_New',27), form('Other',27),
+    form('Other',3), form('Other',38), 'body=%XX', '', undefined]) assert.deepEqual(post(body), {});
+  assert.deepEqual(post(form('OrderCenter_List',27), 'GET'), {});
+  for (const fid of ['newUserAllOrderList','myOrderInfo','uniformRecommend38','uniformRecommend6']) {
+    assert.ok(!rules.some(r => r.type === 'http-request' && r.pattern.test(url.replace('welcomeHome',fid))));
+  }
+  const feed = {code:'0',wareInfoList:[{wareId:1}],hasNext:true};
+  assert.deepEqual(home(feed,'uniformRecommend'),feed);
+  assert.deepEqual(home(feed,'uniformRecommend6').wareInfoList,[]);
 });
 
 test('six options, save and reset share the original JDPure store', () => {

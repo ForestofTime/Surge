@@ -104,6 +104,20 @@ function jdpure() {
     if (/^https?:\/\/pro\.m\.jd\.com\/jdpure\//.test(url)) return settingsPage();
     const lm = url.match(/[?&]functionId=([^&#]+)/);
     const lfid = lm ? lm[1] : "";
+    // 京东订单列表（含翻页）和详情共用推荐接口。只截取表单 body，不按商品或订单号判断。
+    if (lfid === "uniformRecommend" && $request.method === "POST") {
+      const field = /(?:^|&)body=([^&]+)/.exec($request.body || "");
+      if (!field) return $done({});
+      let context;
+      try { context = JSON.parse(decodeURIComponent(field[1].replace(/\+/g, " "))); }
+      catch (_) { return $done({}); }
+      if (context && ((context.clientPageId === "OrderCenter_List" && context.source === 27) ||
+                      (context.clientPageId === "OrderCenter_Detail_New" && context.source === 3))) {
+        return echo(200, { "Content-Type": "application/json", "Cache-Control": "no-store" },
+          '{"code":"0","tabId":-1,"wareInfoList":[],"hasNext":false}');
+      }
+      return $done({});
+    }
     const LOCAL = [
       [/^(?:queryPagePopWindow|babelGetGuideTips|getWidgetV\d+|stationPullService|pendant|videoRedPacket|hourOrder_entrance_bubble|discoverCorner\w*|bottomNavigationCorner\w*)$/, '{"code":"0","subCode":"0","isShow":"0","msg":"success","result":{},"success":true}'],
       [/^cornerCarousel$/, '{"code":"0","bizCode":"0","message":"success","data":{"cornerInfoList":[]}}'],
