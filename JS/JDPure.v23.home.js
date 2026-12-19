@@ -111,11 +111,16 @@ function jdpure() {
       let context;
       try { context = JSON.parse(decodeURIComponent(field[1].replace(/\+/g, " "))); }
       catch (_) { return $done({}); }
-      if (context && ((context.clientPageId === "OrderCenter_List" && context.source === 27) ||
+      // 全部/待使用、待付款、待收货、已完成、已取消、智能筛选。
+      const listFeed = context && context.clientPageId === "OrderCenter_List" &&
+        [27, 28, 29, 30, 31, 165].includes(context.source);
+      if (context && (listFeed ||
                       (context.clientPageId === "OrderCenter_Detail_New" && context.source === 3) ||
                       (context.clientPageId === "OrderCenter_Follow" && context.source === 4))) {
         return echo(200, { "Content-Type": "application/json", "Cache-Control": "no-store" },
-          '{"code":"0","tabId":-1,"wareInfoList":[],"hasNext":false}');
+          context.source === 165
+            ? '{"code":"0","tabId":-1,"wareInfoList":[],"hasNext":false,"tabs":[]}'
+            : '{"code":"0","tabId":-1,"wareInfoList":[],"hasNext":false}');
       }
       return $done({});
     }

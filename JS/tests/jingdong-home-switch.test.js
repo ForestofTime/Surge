@@ -71,6 +71,28 @@ test('order recommendation requests: list, pagination and detail only', () => {
   assert.deepEqual(home(feed,'uniformRecommend6').wareInfoList,[]);
 });
 
+test('order filters suppress their own recommendations without intercepting order data', () => {
+  const {request} = client();
+  const post = (clientPageId, source, page) => request({
+    url: url.replace('welcomeHome', 'uniformRecommend'), method: 'POST',
+    body: 'body=' + encodeURIComponent(JSON.stringify({clientPageId, source, page}))
+  });
+  for (const source of [27, 28, 29, 30, 31, 165]) {
+    for (const page of [1, 2]) {
+      const {response} = post('OrderCenter_List', source, page);
+      assert.equal(response.status, 200);
+      assert.deepEqual(JSON.parse(response.body), {code:'0', tabId:-1, wareInfoList:[], hasNext:false,
+        ...(source === 165 ? {tabs:[]} : {})});
+      assert.deepEqual(post('Other', source, page), {});
+    }
+  }
+  for (const source of [32, 38, 164, 166]) assert.deepEqual(post('OrderCenter_List', source, 1), {});
+  for (const fid of ['wait4Delivery', 'waitForUse', 'wait4Payment', 'getAiPoweredServiceInfo',
+    'canceledOrderList', 'wait4EvaluateNew', 'userCompletedOrderList']) {
+    assert.ok(!rules.some(r => r.type === 'http-request' && r.pattern.test(url.replace('welcomeHome', fid))));
+  }
+});
+
 test('tracking keeps progress, courier and real package links; removes only express promo', () => {
   const {home} = client();
   const promo = {url:'https://kd.jd.com/express/?test=1', text:'优惠待使用 寄件最高立减10元'};
