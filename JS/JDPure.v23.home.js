@@ -104,7 +104,7 @@ function jdpure() {
     if (/^https?:\/\/pro\.m\.jd\.com\/jdpure\//.test(url)) return settingsPage();
     const lm = url.match(/[?&]functionId=([^&#]+)/);
     const lfid = lm ? lm[1] : "";
-    // 京东订单列表（含翻页）和详情共用推荐接口。只截取表单 body，不按商品或订单号判断。
+    // 订单列表、订单详情和物流跟踪共用推荐接口，按页面和来源配对，不限页码。
     if (lfid === "uniformRecommend" && $request.method === "POST") {
       const field = /(?:^|&)body=([^&]+)/.exec($request.body || "");
       if (!field) return $done({});
@@ -112,7 +112,8 @@ function jdpure() {
       try { context = JSON.parse(decodeURIComponent(field[1].replace(/\+/g, " "))); }
       catch (_) { return $done({}); }
       if (context && ((context.clientPageId === "OrderCenter_List" && context.source === 27) ||
-                      (context.clientPageId === "OrderCenter_Detail_New" && context.source === 3))) {
+                      (context.clientPageId === "OrderCenter_Detail_New" && context.source === 3) ||
+                      (context.clientPageId === "OrderCenter_Follow" && context.source === 4))) {
         return echo(200, { "Content-Type": "application/json", "Cache-Control": "no-store" },
           '{"code":"0","tabId":-1,"wareInfoList":[],"hasNext":false}');
       }
@@ -535,7 +536,18 @@ function jdpure() {
   }
   function deliverLayer(obj) {
     const AD = new Set(["banner", "jdDeliveryBanner", "recommendfloor", "recommendFloor", "order_detail_plant_grass", "plantGrassFloor"]);
-    const a = del(obj, ["bannerInfo"]);
+    let a = del(obj, ["bannerInfo"]);
+    if (fid === "orderTrackBusiness" && Array.isArray(obj.floors)) {
+      for (const f of obj.floors) {
+        // allPackages 也可能是正常的多包裹入口。
+        const card = f && f.mId === "orderTrackList" && f.data && f.data.allPackages;
+        if (card && /^https:\/\/kd\.jd\.com\/express\/(?:\?|$)/.test(card.url) &&
+            /寄件(?:最高)?立减/.test(card.text)) {
+          delete f.data.allPackages;
+          a = true;
+        }
+      }
+    }
     return filt(obj, "floors", (f) => f && !AD.has(String(f.mId || f.refId || ""))) || a;
   }
 

@@ -1,9 +1,9 @@
 #!name=京东 · JDPure 首页开关
-#!desc=过滤订单列表和详情底部商品流，去广告设置可显示首页分类栏和快捷图标。勿叠加原版。v35
+#!desc=过滤订单列表、订单详情及物流详情底部商品流，去广告设置可显示首页分类栏和快捷图标。勿叠加原版。v36
 #!author=Hey-sayiwanna
 #!category=Surge去广告
 #!date=2026-12-19
-#!version=35
+#!version=36
 #!raw-url=https://raw.githubusercontent.com/ForestofTime/Surge/main/Module/JingdongAds.sgmodule
 #!homepage=https://github.com/ForestofTime/Surge
 # 基于 Hey-sayiwanna JDPure v22 / JS v23，ForestofTime 新增首页导航开关及订单商品流过滤。
@@ -100,9 +100,9 @@ DOMAIN-SUFFIX,jingxi.com,DIRECT
 
 [Script]
 # 共享推荐接口只按 POST 内的页面与来源组合应答，其他场景交回原脚本。
-JDPure-OrderFeed = type=http-request,pattern=^https:\/\/api\.m\.jd\.com\/client\.action\?(?:[^#]*&)?functionId=uniformRecommend(?:&|$),requires-body=1,max-size=65536,timeout=5,engine=jsc,script-path=https://raw.githubusercontent.com/ForestofTime/Surge/main/JS/JDPure.v23.home.js?v=35,script-update-interval=86400
+JDPure-OrderFeed = type=http-request,pattern=^https:\/\/api\.m\.jd\.com\/client\.action\?(?:[^#]*&)?functionId=uniformRecommend(?:&|$),requires-body=1,max-size=65536,timeout=5,engine=jsc,script-path=https://raw.githubusercontent.com/ForestofTime/Surge/main/JS/JDPure.v23.home.js?v=36,script-update-interval=86400
 # v11：只认 URL 里带 functionId 的目标接口（京东主接口、api-ai、秒送的 color.jddj.com 都算），startup / strategy 这类不带 functionId 的请求不再进脚本
-JDPure-Core = type=http-response,pattern=^https?:\/\/(?:(?:beta-)?api\.m\.jd\.com|api-ai\.jd\.com|color\.jddj\.com)\/(?:client\.action|api)?\?(?:[^#]*&)?functionId=(?:basicConfig|start|welcomeHome|personinfoBusiness|myOrderInfo|deliverLayer|orderTrackBusiness|getTabHomeInfo|queryFloorDataForColor|hours_home|hours_feeds_\d+|hours_feeds_page|wmHome|dp\w*|dianping\w*|uniformRecommend\w*|payFinish\w*|getPayFinish\w*|queryMessages\w*|accountButtonV714|msgConfig|cart|qryAppBabelFloors|queryUpgradeMultiTab|myjdSetBusiness|jdDiscoveryFloorWithList|videoHb_newCustomerHbLayer|hotSearchTerms|wareBusiness|queryWechatDomainActivity_jsf|queryListAsyncInfo)(?:&|$),requires-body=1,max-size=2097152,timeout=8,engine=jsc,argument="顶栏保留特价={{{顶栏保留特价}}}&顶栏保留新品={{{顶栏保留新品}}}&我的保留钱包={{{我的保留钱包}}}",script-path=https://raw.githubusercontent.com/ForestofTime/Surge/main/JS/JDPure.v23.home.js,script-update-interval=86400
+JDPure-Core = type=http-response,pattern=^https?:\/\/(?:(?:beta-)?api\.m\.jd\.com|api-ai\.jd\.com|color\.jddj\.com)\/(?:client\.action|api)?\?(?:[^#]*&)?functionId=(?:basicConfig|start|welcomeHome|personinfoBusiness|myOrderInfo|deliverLayer|orderTrackBusiness|getTabHomeInfo|queryFloorDataForColor|hours_home|hours_feeds_\d+|hours_feeds_page|wmHome|dp\w*|dianping\w*|uniformRecommend\w*|payFinish\w*|getPayFinish\w*|queryMessages\w*|accountButtonV714|msgConfig|cart|qryAppBabelFloors|queryUpgradeMultiTab|myjdSetBusiness|jdDiscoveryFloorWithList|videoHb_newCustomerHbLayer|hotSearchTerms|wareBusiness|queryWechatDomainActivity_jsf|queryListAsyncInfo)(?:&|$),requires-body=1,max-size=2097152,timeout=8,engine=jsc,argument="顶栏保留特价={{{顶栏保留特价}}}&顶栏保留新品={{{顶栏保留新品}}}&我的保留钱包={{{我的保留钱包}}}",script-path=https://raw.githubusercontent.com/ForestofTime/Surge/main/JS/JDPure.v23.home.js?v=36,script-update-interval=86400
 # v10：京东「设置 → 去广告设置」打开的本地开关页面（不连京东服务器，脚本直接返回网页；保存写进 Surge 本地存储）
 JDPure-Settings = type=http-request,pattern=^https?:\/\/pro\.m\.jd\.com\/jdpure\/,requires-body=1,max-size=65536,timeout=10,engine=webview,argument="顶栏保留特价={{{顶栏保留特价}}}&顶栏保留新品={{{顶栏保留新品}}}&我的保留钱包={{{我的保留钱包}}}",script-path=https://raw.githubusercontent.com/ForestofTime/Surge/main/JS/JDPure.v23.home.js,script-update-interval=86400
 # v12：H5 活动页——秒送「购物」页藏顶部两排图标；新品页只留商品流

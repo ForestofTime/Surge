@@ -53,13 +53,15 @@ test('order recommendation requests: list, pagination and detail only', () => {
   const post = (body, method = 'POST') => request({url: endpoint, method, body});
   const form = (clientPageId, source, page = 1) =>
     'client=apple&body=' + encodeURIComponent(JSON.stringify({clientPageId, source, page})) + '&v=1';
-  for (const [id, source, page] of [['OrderCenter_List',27,1], ['OrderCenter_List',27,2], ['OrderCenter_Detail_New',3,1]]) {
+  for (const [id, source, page] of [['OrderCenter_List',27,1], ['OrderCenter_List',27,2],
+    ['OrderCenter_Detail_New',3,1], ['OrderCenter_Follow',4,1], ['OrderCenter_Follow',4,2]]) {
     const {response} = post(form(id, source, page));
     assert.equal(response.status, 200);
     assert.deepEqual(JSON.parse(response.body), {code:'0', tabId:-1, wareInfoList:[], hasNext:false});
   }
   for (const body of [form('OrderCenter_List',3), form('OrderCenter_Detail_New',27), form('Other',27),
-    form('Other',3), form('Other',38), 'body=%XX', '', undefined]) assert.deepEqual(post(body), {});
+    form('OrderCenter_Follow',3), form('Other',4), form('Other',3), form('Other',38),
+    'body=%XX', '', undefined]) assert.deepEqual(post(body), {});
   assert.deepEqual(post(form('OrderCenter_List',27), 'GET'), {});
   for (const fid of ['newUserAllOrderList','myOrderInfo','uniformRecommend38','uniformRecommend6']) {
     assert.ok(!rules.some(r => r.type === 'http-request' && r.pattern.test(url.replace('welcomeHome',fid))));
@@ -67,6 +69,18 @@ test('order recommendation requests: list, pagination and detail only', () => {
   const feed = {code:'0',wareInfoList:[{wareId:1}],hasNext:true};
   assert.deepEqual(home(feed,'uniformRecommend'),feed);
   assert.deepEqual(home(feed,'uniformRecommend6').wareInfoList,[]);
+});
+
+test('tracking keeps progress, courier and real package links; removes only express promo', () => {
+  const {home} = client();
+  const promo = {url:'https://kd.jd.com/express/?test=1', text:'优惠待使用 寄件最高立减10元'};
+  const page = allPackages => ({code:'0', floors:[{mId:'deliveryMan'}, {mId:'orderTrackList',
+    data:{orderMessageList:[{status:'已签收'}],carrierInfos:[1],...allPackages && {allPackages}}}]});
+  assert.deepEqual(home(page(promo),'orderTrackBusiness'),page());
+  for (const link of [{...promo,text:'查看全部包裹'}, {...promo,url:'https://example.org/express/'}]) {
+    assert.deepEqual(home(page(link),'orderTrackBusiness'),page(link));
+  }
+  assert.deepEqual(home(page(promo),'deliverLayer'),page(promo));
 });
 
 test('six options, save and reset share the original JDPure store', () => {

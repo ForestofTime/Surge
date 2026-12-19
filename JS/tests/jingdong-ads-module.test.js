@@ -539,7 +539,7 @@ test('fixture: every blocked launch video carries the launch-player Referer and 
 test('README describes the standalone module and keeps the one-click import link', () => {
   assert.match(
     readmeText,
-    /`Module\/JingdongAds\.sgmodule` \| 京东 · JDPure 首页开关 \| AdBlock \| .*JDPure.*单模块版.*订单列表及订单详情.*v35/
+    /`Module\/JingdongAds\.sgmodule` \| 京东 · JDPure 首页开关 \| AdBlock \| .*JDPure.*单模块版.*订单列表、订单详情及物流详情.*v36/
   );
   assert.match(
     readmeText,
