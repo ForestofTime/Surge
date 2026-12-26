@@ -183,11 +183,11 @@ test('publishes a bounded repository-native China Mobile module', () => {
   assert.ok(moduleText, 'Module/ChinaMobile.sgmodule must exist');
   assert.ok(scriptText, 'JS/ChinaMobileAds.js must exist');
   assert.match(moduleText, /^#!name=中国移动去广告$/m);
-  assert.match(moduleText, /^#!desc=.*v4$/m);
-  assert.match(moduleText, /^中国移动-新版首页推广位 = .*ChinaMobileAds\.js\?v=4,argument="home=\{\{\{首页推广位\}\}\}&feed=\{\{\{首页瀑布流\}\}\}"/m);
+  assert.match(moduleText, /^#!desc=.*v5$/m);
+  assert.match(moduleText, /^中国移动-新版首页推广位 = .*ChinaMobileAds\.js\?v=5,argument="home=\{\{\{首页推广位\}\}\}&feed=\{\{\{首页瀑布流\}\}\}"/m);
   assert.match(moduleText, /^#!raw-url=https:\/\/raw\.githubusercontent\.com\/ForestofTime\/Surge\/main\/Module\/ChinaMobile\.sgmodule$/m);
   assert.doesNotMatch(moduleText, /script\.hub|script-path=.*(?:Yuheng0101|xchun5678)/);
-  assert.match(moduleText, /script-path=https:\/\/raw\.githubusercontent\.com\/ForestofTime\/Surge\/main\/JS\/ChinaMobileAds\.js\?v=3/);
+  assert.match(moduleText, /script-path=https:\/\/raw\.githubusercontent\.com\/ForestofTime\/Surge\/main\/JS\/ChinaMobileAds\.js\?v=5/);
   assert.match(moduleText, /engine=webview/);
   assert.match(moduleText, /requires-body=true/);
   assert.match(moduleText, /max-size=1048576/);
@@ -208,7 +208,7 @@ test('all switch combinations gate only their own rules, including every v4 spla
   const api = 'https://client.app.coc.10086.cn/biz-orange/';
   const cdn = 'https://img.app.coc.10086.cn/qwhdcdn_cmcc-cs_cn/prd-mgcenter/';
   const targets = {
-    开屏广告: [client + 'init/startInit', client.replace('client.app.coc', 'clientaccess') + 'init/startInit/',
+    开屏广告: [client + 'init/startInit', client.replace('https:', 'http:') + 'init/startInit', client.replace('client.app.coc', 'clientaccess') + 'init/startInit/',
       cdn + 'other.jpg?height=2347&width=1320', cdn + 'b'.repeat(32) + '.jpg?fmt=webp'],
     首页下拉: [client + 'newTopPullSecond/getNewTopPullList', cdn + 'a6333f69042d4d68805d1b5dd73f1285.jpg',
       'https://qwhdcdn.cmcc-cs.cn/prd-mgcenter/a6333f69042d4d68805d1b5dd73f1285.jpg'],
@@ -216,7 +216,7 @@ test('all switch combinations gate only their own rules, including every v4 spla
       api + 'DA/liveSuspension/getPageCode', cdn + '9f5f9f856a8849e3ab01088c9510ec7e.gif'],
     首页推广位: [h + 'homeArea/getTopAreaList',
       cdn + 'd411efa9fa9243269199938c8a7fe771.png?fmt=webp', cdn + '8d8c9f8f6b7d48f3ba7aefb8ab7341e7.jpg'],
-    活动弹窗: [h + 'popupWindow/getDetail', client + 'homepagePopup/getSortInfo', cdn + '28c445164a16453088023b28f151f415.png'],
+    活动弹窗: [h + 'popupWindow/getDetail', h + 'popupWindow/getDetail/?v=1', client + 'homepagePopup/getSortInfo', cdn + '28c445164a16453088023b28f151f415.png'],
     办理横幅: [client + 'bottomNavigationService/getNavigationInfo', h + 'navigation/getNavigationNewInfo'],
     我的摇一摇: [client + 'friendShake/getShakeList'],
     推广气泡: [api + 'DH/toast/august/getToast', api + 'DH/toast/august/getPages?a=1'],
@@ -229,7 +229,11 @@ test('all switch combinations gate only their own rules, including every v4 spla
   assert.equal(lines.length, 21);
   for (const line of lines.filter(l => l.includes('{{{开屏广告}}}'))) {
     const original = line.replace('中国移动全面-', '中国移动-').replace('(?={{{开屏广告}}}0086\\.)', '');
-    assert.ok(splashModule.includes(original));
+    if (line.includes('/init/startInit')) {
+      assert.ok(splashModule.includes(original.split(' ')[0].replace('https?', 'https')));
+    } else {
+      assert.ok(splashModule.includes(original));
+    }
   }
   for (let mask = 0; mask < 2 ** names.length; mask++) {
     const enabled = name => Number(Boolean(mask & (1 << names.indexOf(name))));
@@ -245,7 +249,7 @@ test('all switch combinations gate only their own rules, including every v4 spla
       }
     }
     for (const url of [client + 'init/getNavigation', api + 'LN/uamonekeylogin/autoLogin',
-      client + 'homePage/getTopAreaListExtra', client + 'myPageNew/getMyPageNew', h + 'MyPage/getFamilyCube',
+      h + 'popupWindow/getDetailExtra', client + 'init/startInitExtra', client + 'homePage/getTopAreaListExtra', client + 'myPageNew/getMyPageNew', h + 'MyPage/getFamilyCube',
       api + 'DH/toast/august/getToastDetail', api + 'DH/msg/ph/unReadTotal', client + 'multipleInterfaces/aggregationData',
       api + 'SHS/balance/getBalanceRule', api + 'BN/payFeesQuery/getPayFeesQueryInfo',
       cdn + 'f64a87e2ad5c466da8bd97e82c9a2f77.png?fmt=webp', cdn + '3035cf3a21a44d33b912ac7d492ff3d6.png',
@@ -337,6 +341,13 @@ test('cleans startup advertising fields and preserves sibling business data', as
   assert.equal(output.rspBody.sdkAdWaitTime, -1);
   assert.deepEqual(output.rspBody.navigation, source.rspBody.navigation);
   assert.equal(output.traceId, 'keep');
+
+  // 全面版直接本地应答，必须核对实际返回值，不能只验证旧脚本。
+  const rule = moduleText.split('\n').find(line => line.includes('/init/startInit'));
+  const data = rule.match(/ data=(".*?") status-code=200 /)[1];
+  const { navigation, ...startup } = output.rspBody;
+  assert.deepEqual(JSON.parse(JSON.parse(data)), { retCode: '000000', rspBody: { ...startup, startImgUrl: '' } });
+  assert.match(moduleText, /popupWindow.* data-type=text data="" status-code=200$/m);
 });
 
 test('filters only known home-area ad slots', async () => {
@@ -344,8 +355,12 @@ test('filters only known home-area ad slots', async () => {
     rspBody: {
       areaList: [
         { areaId: '20230710006', moduleList: [{ moduleId: 'business-a' }] },
-        { areaId: 'normal', moduleList: [{ moduleId: '1' }, { moduleId: 'business-b' }] },
+        { areaId: 'normal', moduleList: [{ moduleId: '1' }, { moduleId: 1 }, { moduleId: 'business-b' }] },
         { areaId: 'business', moduleList: [{ moduleId: 'business-c' }] },
+        { areaId: '20230710018', moduleList: null },
+        { areaId: 20230710032 },
+        { areaId: '20230710102', moduleList: [{ moduleId: '2' }] },
+        { areaId: 'other' },
       ],
     },
   };
@@ -357,6 +372,31 @@ test('filters only known home-area ad slots', async () => {
   assert.deepEqual(output.rspBody.areaList[0].moduleList, []);
   assert.deepEqual(output.rspBody.areaList[1].moduleList, [{ moduleId: 'business-b' }]);
   assert.deepEqual(output.rspBody.areaList[2].moduleList, source.rspBody.areaList[2].moduleList);
+  assert.deepEqual(output.rspBody.areaList.slice(3, 6).map(a => a.moduleList), [[], [], []]);
+  assert.deepEqual(output.rspBody.areaList[6], { areaId: 'other' });
+});
+
+test('legacy slots normalize missing and null lists without altering errors or unknown objects', async () => {
+  for (const [path, field] of [
+    ['newTopPullSecond/getNewTopPullList', 'areaList'],
+    ['emotionMarket/getEmotionMarketNew', 'pageList'],
+    ['friendShake/getShakeList', 'friendShakeDbs'],
+  ]) {
+    const url = 'https://client.app.coc.10086.cn/biz-orange/DN/' + path;
+    const run = (rspBody, retCode = '000000') => runScript({ url, rawBody: JSON.stringify({ retCode, rspBody }) });
+    for (const value of [null, undefined]) {
+      const result = await run({ keep: true, [field]: value });
+      assert.deepEqual(JSON.parse(result.body).rspBody, { keep: true, [field]: [] });
+    }
+    assert.equal(JSON.stringify(await run({ [field]: [1] }, 'error')), '{}');
+    for (const value of [[], { keep: true }]) {
+      assert.equal(JSON.stringify(await run({ [field]: value })), '{}');
+    }
+  }
+  const url = 'https://h.app.coc.10086.cn/biz-orange/DH/navigation/getNavigationNewInfo/';
+  const rawBody = JSON.stringify({ rspBody: { classificationList: [{ tab: 'service' }, { bannerList: null }, null] } });
+  assert.deepEqual(JSON.parse((await runScript({ url, rawBody })).body).rspBody.classificationList,
+    [{ tab: 'service', bannerList: [] }, { bannerList: [] }, null]);
 });
 
 test('cleans the remaining supplied response families', async () => {

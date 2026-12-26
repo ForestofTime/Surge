@@ -104,9 +104,15 @@ function cleanStartInit(payload) {
   return true;
 }
 
-function clearList(payload, field) {
-  const body = payload && payload.rspBody;
-  if (!body || !Array.isArray(body[field]) || !body[field].length) return false;
+// 原版的专用广告位即使缺字段也写入 []。未知结构和混合业务响应不补字段。
+function clearList(body, field, fillMissing = true) {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return false;
+  const value = body[field];
+  if (value == null) {
+    if (!fillMissing) return false;
+  } else if (!Array.isArray(value) || !value.length) {
+    return false;
+  }
   body[field] = [];
   return true;
 }
@@ -117,9 +123,13 @@ function cleanHomeArea(payload) {
   const blockedAreaIds = new Set(['20230710006', '20230710018', '20230710032', '20230710102']);
   let changed = false;
   for (const area of areaList) {
-    if (!area || !Array.isArray(area.moduleList)) continue;
-    const keep = blockedAreaIds.has(String(area.areaId)) ? []
-      : area.moduleList.filter((item) => String(item && item.moduleId) !== '1');
+    if (!area) continue;
+    if (blockedAreaIds.has(String(area.areaId))) {
+      if (clearList(area, 'moduleList')) changed = true;
+      continue;
+    }
+    if (!Array.isArray(area.moduleList)) continue;
+    const keep = area.moduleList.filter((item) => String(item && item.moduleId) !== '1');
     if (keep.length !== area.moduleList.length) {
       area.moduleList = keep;
       changed = true;
@@ -128,15 +138,12 @@ function cleanHomeArea(payload) {
   return changed;
 }
 
-function cleanNavigation(payload) {
+function cleanNavigation(payload, fillMissing) {
   const list = payload && payload.rspBody && payload.rspBody.classificationList;
   if (!Array.isArray(list)) return false;
   let changed = false;
   for (const item of list) {
-    if (item && Array.isArray(item.bannerList) && item.bannerList.length) {
-      item.bannerList = [];
-      changed = true;
-    }
+    if (clearList(item, 'bannerList', fillMissing)) changed = true;
   }
   return changed;
 }
@@ -155,12 +162,15 @@ function isHomeFeedBatch() {
 }
 
 function cleanPayload(payload, pathname) {
+  if (!payload) return false;
+  if (payload.retCode != null && !['000000', '0'].includes(String(payload.retCode))) return false;
   if (pathname.endsWith('/init/startInit')) return cleanStartInit(payload);
-  if (pathname.endsWith('/newTopPullSecond/getNewTopPullList')) return clearList(payload, 'areaList');
-  if (pathname.endsWith('/emotionMarket/getEmotionMarketNew')) return clearList(payload, 'pageList');
+  if (pathname.endsWith('/newTopPullSecond/getNewTopPullList')) return clearList(payload.rspBody, 'areaList');
+  if (pathname.endsWith('/emotionMarket/getEmotionMarketNew')) return clearList(payload.rspBody, 'pageList');
   if (pathname.endsWith('/homeArea/getTopAreaList') || pathname.endsWith('/homePage/getTopAreaList')) return cleanHomeArea(payload);
-  if (pathname.endsWith('/navigation/getNavigationNewInfo') || pathname.endsWith('/bottomNavigationService/getNavigationInfo')) return cleanNavigation(payload);
-  if (pathname.endsWith('/friendShake/getShakeList')) return clearList(payload, 'friendShakeDbs');
+  if (pathname.endsWith('/navigation/getNavigationNewInfo')) return cleanNavigation(payload, true);
+  if (pathname.endsWith('/bottomNavigationService/getNavigationInfo')) return cleanNavigation(payload, false);
+  if (pathname.endsWith('/friendShake/getShakeList')) return clearList(payload.rspBody, 'friendShakeDbs');
   return false;
 }
 
