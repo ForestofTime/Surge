@@ -1,21 +1,31 @@
 #!name=中国移动去广告
-#!desc=清理中国移动启动页、顶部拉新、营销专区与导航横幅。v1
-#!author=Yuheng0101 / ForestofTime Surge 原生重写
+#!desc=整合仅去开屏 v4，七项独立开关。请停用独立开屏及其他同类模块。v2
+#!author=Yuheng0101 / RuCu6 / ForestofTime
 #!category=AdBlock
 #!homepage=https://github.com/ForestofTime/Surge
 #!raw-url=https://raw.githubusercontent.com/ForestofTime/Surge/main/Module/ChinaMobile.sgmodule
+#!date=2026-12-26
+#!version=2
+#!arguments=开屏广告:1,首页下拉:1,首页悬浮:1,首页推广位:1,活动弹窗:1,办理横幅:1,我的摇一摇:1
+#!arguments-desc=1=开启净化（默认），0=保留原样。\n开屏广告：替换整个 startInit 启动配置，同时拦截主备开屏图和轮换画布。启动异常时请设为 0。\n首页下拉：下拉二楼推广。首页悬浮：营销浮层。首页推广位：指定区域和推广卡片。\n活动弹窗：通用弹窗详情。办理横幅：办理页横幅。我的摇一摇：个人页摇一摇弹窗。
 
+# 上游：https://github.com/Yuheng0101/X/blob/a9cd1900b97f7ed9e77114b63bb7b940a2594c05/Scripts/ChinaMobile/NoAds.js
+# 仅作学习研究，禁止商用。用 10086 的首位作开关：参数为 1 时前瞻匹配，0 时整条规则失效。
+# 始终保留完整字面域名。关闭开屏后不再回退到旧版 startInit 脚本。
 [Map Local]
-# 历史弹窗详情接口。保持原方案的成功空响应语义。
-^https?:\/\/h\.app\.coc\.10086\.cn\/biz-orange\/DH\/popupWindow\/getDetail(?:\?.*)?$ data-type=text data=" " status-code=200
+(?i)^https://(?:client\.app\.coc|clientaccess)\.(?={{{开屏广告}}}0086\.)10086\.cn/biz-orange/DN/init/startInit/?(?:\?.*)?$ data-type=text data="{\"retCode\":\"000000\",\"rspBody\":{\"startImgurl\":\"\",\"startImgUrl\":\"\",\"actionUrl\":\"\",\"sdkAdWaitTime\":-1}}" status-code=200 header="Content-Type:application/json" header="Cache-Control:no-store"
+(?i)^https://(?:res|img)\.app\.coc\.(?={{{开屏广告}}}0086\.)10086\.cn/qwhdcdn_cmcc-cs_cn/prd-mgcenter/(?:(?:a4dac27dcb9b4150994c1f26e6a934ab|3388c5cdf2ac49708e697700328ebc12|1be55af0093d452abb3ce43e69b7bff1)\.jpg(?:\?.*)?|[^/?#]+\.(?:jpe?g|png|webp|gif|avif)(?=(?:\?[^#]*&|\?)width=1320(?:\.0+)?(?:&|$))(?=(?:\?[^#]*&|\?)height=2347(?:\.0+)?(?:&|$))\?.*)$ data-type=text data="" status-code=404 header="Cache-Control:no-store"
+^https?:\/\/h\.app\.coc\.(?={{{活动弹窗}}}0086\.)10086\.cn\/biz-orange\/DH\/popupWindow\/getDetail(?:\?.*)?$ data-type=text data=" " status-code=200
 
 [Script]
-中国移动-启动页 = type=http-response,pattern=^https?:\/\/client\.app\.coc\.10086\.cn\/biz-orange\/DN\/init\/startInit(?:\?.*)?$,script-path=https://raw.githubusercontent.com/ForestofTime/Surge/main/JS/ChinaMobileAds.js?v=1,requires-body=true,max-size=1048576,timeout=10,engine=webview
-中国移动-顶部拉新 = type=http-response,pattern=^https?:\/\/client\.app\.coc\.10086\.cn\/biz-orange\/DN\/newTopPullSecond\/getNewTopPullList(?:\?.*)?$,script-path=https://raw.githubusercontent.com/ForestofTime/Surge/main/JS/ChinaMobileAds.js?v=1,requires-body=true,max-size=1048576,timeout=10,engine=webview
-中国移动-营销专区 = type=http-response,pattern=^https?:\/\/client\.app\.coc\.10086\.cn\/biz-orange\/DN\/emotionMarket\/getEmotionMarketNew(?:\?.*)?$,script-path=https://raw.githubusercontent.com/ForestofTime/Surge/main/JS/ChinaMobileAds.js?v=1,requires-body=true,max-size=1048576,timeout=10,engine=webview
-中国移动-首页区域 = type=http-response,pattern=^https?:\/\/h\.app\.coc\.10086\.cn\/biz-orange\/DH\/homeArea\/getTopAreaList(?:\?.*)?$,script-path=https://raw.githubusercontent.com/ForestofTime/Surge/main/JS/ChinaMobileAds.js?v=1,requires-body=true,max-size=1048576,timeout=10,engine=webview
-中国移动-导航横幅 = type=http-response,pattern=^https?:\/\/h\.app\.coc\.10086\.cn\/biz-orange\/DH\/navigation\/getNavigationNewInfo(?:\?.*)?$,script-path=https://raw.githubusercontent.com/ForestofTime/Surge/main/JS/ChinaMobileAds.js?v=1,requires-body=true,max-size=1048576,timeout=10,engine=webview
-中国移动-摇一摇 = type=http-response,pattern=^https?:\/\/client\.app\.coc\.10086\.cn\/biz-orange\/DN\/friendShake\/getShakeList(?:\?.*)?$,script-path=https://raw.githubusercontent.com/ForestofTime/Surge/main/JS/ChinaMobileAds.js?v=1,requires-body=true,max-size=1048576,timeout=10,engine=webview
+中国移动全面-开屏画布 = type=http-response,pattern=(?i)^https://(?:res|img)\.app\.coc\.(?={{{开屏广告}}}0086\.)10086\.cn/qwhdcdn_cmcc-cs_cn/prd-mgcenter/[0-9a-f]{32}\.jpe?g\?fmt=webp$,script-path=https://raw.githubusercontent.com/ForestofTime/Surge/main/JS/ChinaMobileSplashImage.js?v=4,requires-body=true,binary-body-mode=true,max-size=2097152,timeout=3
+中国移动-首页下拉 = type=http-response,pattern=^https?://client\.app\.coc\.(?={{{首页下拉}}}0086\.)10086\.cn/biz-orange/DN/newTopPullSecond/getNewTopPullList/?(?:\?.*)?$,script-path=https://raw.githubusercontent.com/ForestofTime/Surge/main/JS/ChinaMobileAds.js?v=3,requires-body=true,max-size=1048576,timeout=10,engine=webview
+中国移动-首页悬浮 = type=http-response,pattern=^https?://client\.app\.coc\.(?={{{首页悬浮}}}0086\.)10086\.cn/biz-orange/DN/emotionMarket/getEmotionMarketNew/?(?:\?.*)?$,script-path=https://raw.githubusercontent.com/ForestofTime/Surge/main/JS/ChinaMobileAds.js?v=3,requires-body=true,max-size=1048576,timeout=10,engine=webview
+中国移动-首页推广位 = type=http-response,pattern=^https?://h\.app\.coc\.(?={{{首页推广位}}}0086\.)10086\.cn/biz-orange/DH/homeArea/getTopAreaList/?(?:\?.*)?$,script-path=https://raw.githubusercontent.com/ForestofTime/Surge/main/JS/ChinaMobileAds.js?v=3,requires-body=true,max-size=1048576,timeout=10,engine=webview
+中国移动-新版首页推广位 = type=http-response,pattern=^https?://client\.app\.coc\.(?={{{首页推广位}}}0086\.)10086\.cn/biz-orange/DN/homePage/getTopAreaList/?(?:\?.*)?$,script-path=https://raw.githubusercontent.com/ForestofTime/Surge/main/JS/ChinaMobileAds.js?v=3,requires-body=true,max-size=1048576,timeout=10,engine=webview
+中国移动-办理横幅 = type=http-response,pattern=^https?://h\.app\.coc\.(?={{{办理横幅}}}0086\.)10086\.cn/biz-orange/DH/navigation/getNavigationNewInfo/?(?:\?.*)?$,script-path=https://raw.githubusercontent.com/ForestofTime/Surge/main/JS/ChinaMobileAds.js?v=3,requires-body=true,max-size=1048576,timeout=10,engine=webview
+中国移动-新版办理横幅 = type=http-response,pattern=^https?://client\.app\.coc\.(?={{{办理横幅}}}0086\.)10086\.cn/biz-orange/DN/bottomNavigationService/getNavigationInfo/?(?:\?.*)?$,script-path=https://raw.githubusercontent.com/ForestofTime/Surge/main/JS/ChinaMobileAds.js?v=3,requires-body=true,max-size=1048576,timeout=10,engine=webview
+中国移动-我的摇一摇 = type=http-response,pattern=^https?://client\.app\.coc\.(?={{{我的摇一摇}}}0086\.)10086\.cn/biz-orange/DN/friendShake/getShakeList/?(?:\?.*)?$,script-path=https://raw.githubusercontent.com/ForestofTime/Surge/main/JS/ChinaMobileAds.js?v=3,requires-body=true,max-size=1048576,timeout=10,engine=webview
 
 [MITM]
-hostname = %APPEND% client.app.coc.10086.cn, h.app.coc.10086.cn
+hostname = %APPEND% client.app.coc.10086.cn, clientaccess.10086.cn, h.app.coc.10086.cn, res.app.coc.10086.cn, img.app.coc.10086.cn

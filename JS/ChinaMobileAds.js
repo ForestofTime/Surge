@@ -1,6 +1,6 @@
 /*
  * 中国移动 App 响应净化
- * 仅处理模块声明的六个加密接口；解密、结构或加密异常时原样放行。
+ * 仅处理模块声明的接口；未知结构与处理异常原样放行。启动页分支保留给旧订阅。
  */
 
 const DEFAULT_KEY = 'UVic06tpXgMNiApm';
@@ -106,7 +106,7 @@ function cleanStartInit(payload) {
 
 function clearList(payload, field) {
   const body = payload && payload.rspBody;
-  if (!body || typeof body !== 'object') return false;
+  if (!body || !Array.isArray(body[field]) || !body[field].length) return false;
   body[field] = [];
   return true;
 }
@@ -115,34 +115,38 @@ function cleanHomeArea(payload) {
   const areaList = payload && payload.rspBody && payload.rspBody.areaList;
   if (!Array.isArray(areaList)) return false;
   const blockedAreaIds = new Set(['20230710006', '20230710018', '20230710032', '20230710102']);
+  let changed = false;
   for (const area of areaList) {
-    if (!area || typeof area !== 'object') continue;
-    if (blockedAreaIds.has(String(area.areaId))) {
-      area.moduleList = [];
-      continue;
-    }
-    if (Array.isArray(area.moduleList)) {
-      area.moduleList = area.moduleList.filter((item) => String(item && item.moduleId) !== '1');
+    if (!area || !Array.isArray(area.moduleList)) continue;
+    const keep = blockedAreaIds.has(String(area.areaId)) ? []
+      : area.moduleList.filter((item) => String(item && item.moduleId) !== '1');
+    if (keep.length !== area.moduleList.length) {
+      area.moduleList = keep;
+      changed = true;
     }
   }
-  return true;
+  return changed;
 }
 
 function cleanNavigation(payload) {
   const list = payload && payload.rspBody && payload.rspBody.classificationList;
   if (!Array.isArray(list)) return false;
+  let changed = false;
   for (const item of list) {
-    if (item && typeof item === 'object') item.bannerList = [];
+    if (item && Array.isArray(item.bannerList) && item.bannerList.length) {
+      item.bannerList = [];
+      changed = true;
+    }
   }
-  return true;
+  return changed;
 }
 
 function cleanPayload(payload, pathname) {
   if (pathname.endsWith('/init/startInit')) return cleanStartInit(payload);
   if (pathname.endsWith('/newTopPullSecond/getNewTopPullList')) return clearList(payload, 'areaList');
   if (pathname.endsWith('/emotionMarket/getEmotionMarketNew')) return clearList(payload, 'pageList');
-  if (pathname.endsWith('/homeArea/getTopAreaList')) return cleanHomeArea(payload);
-  if (pathname.endsWith('/navigation/getNavigationNewInfo')) return cleanNavigation(payload);
+  if (pathname.endsWith('/homeArea/getTopAreaList') || pathname.endsWith('/homePage/getTopAreaList')) return cleanHomeArea(payload);
+  if (pathname.endsWith('/navigation/getNavigationNewInfo') || pathname.endsWith('/bottomNavigationService/getNavigationInfo')) return cleanNavigation(payload);
   if (pathname.endsWith('/friendShake/getShakeList')) return clearList(payload, 'friendShakeDbs');
   return false;
 }
@@ -150,21 +154,20 @@ function cleanPayload(payload, pathname) {
 (async () => {
   try {
     const splashOnly = typeof $argument === 'string' && $argument === 'splash-only';
-    if (splashOnly && Number($response.status) !== 200) return $done({});
+    if (Number($response.status) !== 200) return $done({});
+    const pathname = new URL($request.url).pathname.replace(/\/$/, '');
+    const clean = payload => splashOnly ? cleanSplashOnly(payload) : cleanPayload(payload, pathname);
     const decryptMode = getMode('x-pen');
     const encryptMode = getMode('r-token');
     let envelope;
-    if (splashOnly && /^\s*\{/.test($response.body)) {
+    if (/^\s*\{/.test($response.body)) {
       envelope = JSON.parse($response.body);
       if (envelope.rspBody) {
-        return $done(cleanSplashOnly(envelope) ? { body: JSON.stringify(envelope) } : {});
+        return $done(clean(envelope) ? { body: JSON.stringify(envelope) } : {});
       }
     }
     const payload = await decryptResponse(decryptMode, envelope);
-    const changed = splashOnly
-      ? cleanSplashOnly(payload)
-      : cleanPayload(payload, new URL($request.url).pathname);
-    if (!changed) return $done({});
+    if (!clean(payload)) return $done({});
     $done({ body: await encryptResponse(payload, encryptMode, envelope) });
   } catch (error) {
     console.log('中国移动去广告：响应无法处理，原样放行');

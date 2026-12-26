@@ -183,22 +183,79 @@ test('publishes a bounded repository-native China Mobile module', () => {
   assert.ok(moduleText, 'Module/ChinaMobile.sgmodule must exist');
   assert.ok(scriptText, 'JS/ChinaMobileAds.js must exist');
   assert.match(moduleText, /^#!name=中国移动去广告$/m);
-  assert.match(moduleText, /^#!desc=.*v1$/m);
+  assert.match(moduleText, /^#!desc=.*v2$/m);
   assert.match(moduleText, /^#!raw-url=https:\/\/raw\.githubusercontent\.com\/ForestofTime\/Surge\/main\/Module\/ChinaMobile\.sgmodule$/m);
   assert.doesNotMatch(moduleText, /script\.hub|script-path=.*(?:Yuheng0101|xchun5678)/);
-  assert.match(moduleText, /script-path=https:\/\/raw\.githubusercontent\.com\/ForestofTime\/Surge\/main\/JS\/ChinaMobileAds\.js\?v=1/);
+  assert.match(moduleText, /script-path=https:\/\/raw\.githubusercontent\.com\/ForestofTime\/Surge\/main\/JS\/ChinaMobileAds\.js\?v=3/);
   assert.match(moduleText, /engine=webview/);
   assert.match(moduleText, /requires-body=true/);
   assert.match(moduleText, /max-size=1048576/);
   assert.doesNotMatch(moduleText, /max-size=-1/);
 });
 
-test('uses unique task names and only the two required MITM hosts', () => {
+test('uses unique task names and only the five required MITM hosts', () => {
   const names = [...moduleText.matchAll(/^([^#\s][^=]+?)\s*=\s*type=http-response/gm)].map((match) => match[1].trim());
-  assert.equal(names.length, 6);
+  assert.equal(names.length, 8);
   assert.equal(new Set(names).size, names.length);
-  assert.match(moduleText, /hostname = %APPEND% client\.app\.coc\.10086\.cn, h\.app\.coc\.10086\.cn/);
+  assert.match(moduleText, /^hostname = %APPEND% client\.app\.coc\.10086\.cn, clientaccess\.10086\.cn, h\.app\.coc\.10086\.cn, res\.app\.coc\.10086\.cn, img\.app\.coc\.10086\.cn$/m);
   assert.doesNotMatch(moduleText, /wo\.cn|admarket\.10086\.cn|adimg\.10086\.cn/);
+});
+
+test('all 128 combinations gate only their own rules, including every v4 splash layer', () => {
+  const client = 'https://client.app.coc.10086.cn/biz-orange/DN/';
+  const h = 'https://h.app.coc.10086.cn/biz-orange/DH/';
+  const cdn = 'https://img.app.coc.10086.cn/qwhdcdn_cmcc-cs_cn/prd-mgcenter/';
+  const targets = {
+    开屏广告: [client + 'init/startInit', client.replace('client.app.coc', 'clientaccess') + 'init/startInit/',
+      cdn + 'other.jpg?height=2347&width=1320', cdn + 'b'.repeat(32) + '.jpg?fmt=webp'],
+    首页下拉: [client + 'newTopPullSecond/getNewTopPullList'],
+    首页悬浮: [client + 'emotionMarket/getEmotionMarketNew'],
+    首页推广位: [client + 'homePage/getTopAreaList', h + 'homeArea/getTopAreaList'],
+    活动弹窗: [h + 'popupWindow/getDetail'],
+    办理横幅: [client + 'bottomNavigationService/getNavigationInfo', h + 'navigation/getNavigationNewInfo'],
+    我的摇一摇: [client + 'friendShake/getShakeList'],
+  };
+  const names = Object.keys(targets);
+  assert.deepEqual(moduleText.match(/^#!arguments=(.*)$/m)[1].split(','), names.map(k => k + ':1'));
+  const lines = moduleText.split('\n').filter(l => l.includes(' data-type=') || l.includes('type=http-response'));
+  assert.equal(lines.length, 11);
+  for (const line of lines.filter(l => l.includes('{{{开屏广告}}}'))) {
+    const original = line.replace('中国移动全面-', '中国移动-').replace('(?={{{开屏广告}}}0086\\.)', '');
+    assert.ok(splashModule.includes(original));
+  }
+  for (let mask = 0; mask < 128; mask++) {
+    const enabled = name => Number(Boolean(mask & (1 << names.indexOf(name))));
+    const rules = lines.map(line => {
+      const pattern = line.match(/pattern=([^,]+)/)?.[1] || line.split(' ')[0];
+      const source = pattern.replace(/\{\{\{([^}]+)\}\}\}/g, (_, key) => String(enabled(key)));
+      return source.startsWith('(?i)') ? new RegExp(source.slice(4), 'i') : new RegExp(source);
+    });
+    for (const name of names) {
+      for (const url of targets[name]) {
+        assert.equal(rules.filter(re => re.test(url)).length, enabled(name), name + ':' + mask);
+      }
+    }
+    for (const path of ['init/getNavigation', 'uamonekeylogin/autoLogin', 'homePage/getTopAreaListExtra']) {
+      assert.ok(!rules.some(re => re.test(client + path)));
+    }
+  }
+});
+
+test('new home and navigation paths keep business fields and skip unknown data', async () => {
+  const base = 'https://client.app.coc.10086.cn/biz-orange/DN/';
+  for (const [path, field, before, after] of [
+    ['homePage/getTopAreaList', 'areaList', { moduleList: [{ moduleId: '1' }, { moduleId: 'service' }] },
+      { moduleList: [{ moduleId: 'service' }] }],
+    ['bottomNavigationService/getNavigationInfo', 'classificationList', { bannerList: [1], tab: 'service' },
+      { bannerList: [], tab: 'service' }],
+  ]) {
+    const url = base + path + '/?v=1';
+    const rawBody = JSON.stringify({ rspBody: { [field]: [before], keep: true } });
+    assert.deepEqual(JSON.parse((await runScript({ url, rawBody })).body).rspBody, { [field]: [after], keep: true });
+    for (const input of [{ status: 503, rawBody }, { data: { rspBody: { [field]: [{ tab: 'service' }] } } }]) {
+      assert.equal(JSON.stringify(await runScript({ url, ...input })), '{}');
+    }
+  }
 });
 
 test('cleans startup advertising fields and preserves sibling business data', async () => {
