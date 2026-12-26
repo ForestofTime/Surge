@@ -12,7 +12,8 @@ const readIfPresent = (file) => (fs.existsSync(file) ? fs.readFileSync(file, 'ut
 const moduleText = readIfPresent(modulePath);
 const scriptText = readIfPresent(scriptPath);
 const splashModule = fs.readFileSync(path.join(repoRoot, 'Module/ChinaMobileSplash.sgmodule'), 'utf8');
-const splashArgument = splashModule.match(/,argument=([^,]+)/)[1];
+// v1 订阅仍会调用共享脚本的字段过滤分支，保留兼容性测试。
+const splashArgument = 'splash-only';
 
 const KEYS = {
   default: Buffer.from('UVic06tpXgMNiApm'),
@@ -63,12 +64,15 @@ async function runScript({ url, data, decryptMode = 14, encryptMode = 14, rawBod
   return result;
 }
 
-test('splash module matches only the two startup endpoints from MyBlockAds', () => {
-  assert.deepEqual(splashModule.match(/^\[.+\]$/gm), ['[Script]', '[MITM]']);
-  assert.equal(splashModule.match(/type=http-response/g).length, 1);
-  assert.match(splashModule, /\/JS\/ChinaMobileAds\.js\?v=2,argument=splash-only,requires-body=true/);
+test('splash v2 answers only startInit locally without relying on response formats', () => {
+  assert.deepEqual(splashModule.match(/^\[.+\]$/gm), ['[Map Local]', '[MITM]']);
+  assert.match(splashModule, /^#!version=2$/m);
+  assert.doesNotMatch(splashModule, /script-path=/);
   assert.match(splashModule, /^hostname = %APPEND% client\.app\.coc\.10086\.cn, clientaccess\.10086\.cn$/m);
-  const pattern = splashModule.match(/,pattern=([^,]+)/)[1];
+  const rules = splashModule.split('[Map Local]')[1].split('[MITM]')[0].split('\n')
+    .map(line => line.trim()).filter(line => line && !line.startsWith('#'));
+  assert.equal(rules.length, 1);
+  const [, pattern] = rules[0].match(/^(\S+) data-type=text data=" " status-code=200 header="Cache-Control:no-store"$/);
   assert.ok(pattern.startsWith('(?i)'));
   const re = new RegExp(pattern.slice(4), 'i');
   for (const host of ['client.app.coc.10086.cn', 'clientaccess.10086.cn']) {
@@ -78,6 +82,11 @@ test('splash module matches only the two startup endpoints from MyBlockAds', () 
     assert.ok(!re.test(base.replace('https:', 'http:')));
     assert.ok(!re.test(base.replace(host, 'h.app.coc.10086.cn')));
     assert.ok(!re.test(base.replace('/init/startInit', '/uamonekeylogin/autoLogin')));
+    assert.ok(!re.test(base.replace(host, host + '.example.org')));
+    for (const other of ['init/getNavigation','homePage/getTopAreaList','payFeesQuery/getPayFeesQueryInfo',
+      'balance/getBalanceRule','account/getAppletPreloadInfo']) {
+      assert.ok(!re.test(base.replace('init/startInit', other) + '?next=startInit'));
+    }
   }
 });
 
