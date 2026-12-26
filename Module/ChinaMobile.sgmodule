@@ -1,13 +1,13 @@
 #!name=中国移动去广告
-#!desc=保留开屏 v4，新增营销气泡、活动弹窗和我的推荐流过滤。勿叠加独立开屏或同类模块。v3
+#!desc=保留开屏 v4，分开控制首页首屏推广、追加瀑布流和我的推荐流。勿叠加同类模块。v4
 #!author=Yuheng0101 / RuCu6 / ForestofTime
 #!category=AdBlock
 #!homepage=https://github.com/ForestofTime/Surge
 #!raw-url=https://raw.githubusercontent.com/ForestofTime/Surge/main/Module/ChinaMobile.sgmodule
 #!date=2026-12-26
-#!version=3
-#!arguments=开屏广告:1,首页下拉:1,首页悬浮:1,首页推广位:1,活动弹窗:1,办理横幅:1,我的摇一摇:1,推广气泡:1,我的推荐流:1
-#!arguments-desc=1=开启净化（默认），0=保留原样。\n开屏广告：替换整个 startInit 启动配置，同时拦截主备开屏图和轮换画布。启动异常时请设为 0。\n首页下拉：下拉二楼推广。首页悬浮：营销浮层。首页推广位：指定区域和推广卡片。\n活动弹窗：通用弹窗详情。办理横幅：办理页横幅。我的摇一摇：个人页摇一摇弹窗。\n推广气泡：首页及我的底部运营提示，可能同时隐藏该通道的其他提示。我的推荐流：我的页面瀑布流及预约购机推广图，不拦截个人中心主接口。
+#!version=4
+#!arguments=开屏广告:1,首页下拉:1,首页悬浮:1,首页推广位:1,活动弹窗:1,办理横幅:1,我的摇一摇:1,推广气泡:1,我的推荐流:1,首页瀑布流:1
+#!arguments-desc=1=开启净化（默认），0=保留原样。\n开屏广告：替换整个 startInit 启动配置，同时拦截主备开屏图和轮换画布。启动异常时请设为 0。\n首页下拉：下拉二楼推广。首页悬浮：营销浮层。首页推广位：指定区域和推广卡片。\n活动弹窗：通用弹窗详情。办理横幅：办理页横幅。我的摇一摇：个人页摇一摇弹窗。\n推广气泡：首页及我的底部运营提示，可能同时隐藏该通道的其他提示。我的推荐流：我的页面瀑布流及预约购机推广图，不拦截个人中心主接口。\n首页瀑布流：过滤 12.5.9 首页下滑时追加的推荐批次，可能同时隐藏该批次的直播与活动卡片；设为 0 可恢复。
 
 # 上游：https://github.com/Yuheng0101/X/blob/a9cd1900b97f7ed9e77114b63bb7b940a2594c05/Scripts/ChinaMobile/NoAds.js
 # 仅作学习研究，禁止商用。用 10086 的首位作开关：参数为 1 时前瞻匹配，0 时整条规则失效。
@@ -41,7 +41,8 @@
 中国移动-首页下拉 = type=http-response,pattern=^https?://client\.app\.coc\.(?={{{首页下拉}}}0086\.)10086\.cn/biz-orange/DN/newTopPullSecond/getNewTopPullList/?(?:\?.*)?$,script-path=https://raw.githubusercontent.com/ForestofTime/Surge/main/JS/ChinaMobileAds.js?v=3,requires-body=true,max-size=1048576,timeout=10,engine=webview
 中国移动-首页悬浮 = type=http-response,pattern=^https?://client\.app\.coc\.(?={{{首页悬浮}}}0086\.)10086\.cn/biz-orange/DN/emotionMarket/getEmotionMarketNew/?(?:\?.*)?$,script-path=https://raw.githubusercontent.com/ForestofTime/Surge/main/JS/ChinaMobileAds.js?v=3,requires-body=true,max-size=1048576,timeout=10,engine=webview
 中国移动-首页推广位 = type=http-response,pattern=^https?://h\.app\.coc\.(?={{{首页推广位}}}0086\.)10086\.cn/biz-orange/DH/homeArea/getTopAreaList/?(?:\?.*)?$,script-path=https://raw.githubusercontent.com/ForestofTime/Surge/main/JS/ChinaMobileAds.js?v=3,requires-body=true,max-size=1048576,timeout=10,engine=webview
-中国移动-新版首页推广位 = type=http-response,pattern=^https?://client\.app\.coc\.(?={{{首页推广位}}}0086\.)10086\.cn/biz-orange/DN/homePage/getTopAreaList/?(?:\?.*)?$,script-path=https://raw.githubusercontent.com/ForestofTime/Surge/main/JS/ChinaMobileAds.js?v=3,requires-body=true,max-size=1048576,timeout=10,engine=webview
+# 同一路径分两批下发，按首页推广位与首页瀑布流的独立开关分派，只注册一个响应脚本。
+中国移动-新版首页推广位 = type=http-response,pattern=^https?://client\.app\.coc\.(?=(?:{{{首页推广位}}}|{{{首页瀑布流}}})0086\.)10086\.cn/biz-orange/DN/homePage/getTopAreaList/?(?:\?.*)?$,script-path=https://raw.githubusercontent.com/ForestofTime/Surge/main/JS/ChinaMobileAds.js?v=4,argument="home={{{首页推广位}}}&feed={{{首页瀑布流}}}",requires-body=true,max-size=1048576,timeout=10,engine=webview
 中国移动-办理横幅 = type=http-response,pattern=^https?://h\.app\.coc\.(?={{{办理横幅}}}0086\.)10086\.cn/biz-orange/DH/navigation/getNavigationNewInfo/?(?:\?.*)?$,script-path=https://raw.githubusercontent.com/ForestofTime/Surge/main/JS/ChinaMobileAds.js?v=3,requires-body=true,max-size=1048576,timeout=10,engine=webview
 中国移动-新版办理横幅 = type=http-response,pattern=^https?://client\.app\.coc\.(?={{{办理横幅}}}0086\.)10086\.cn/biz-orange/DN/bottomNavigationService/getNavigationInfo/?(?:\?.*)?$,script-path=https://raw.githubusercontent.com/ForestofTime/Surge/main/JS/ChinaMobileAds.js?v=3,requires-body=true,max-size=1048576,timeout=10,engine=webview
 中国移动-我的摇一摇 = type=http-response,pattern=^https?://client\.app\.coc\.(?={{{我的摇一摇}}}0086\.)10086\.cn/biz-orange/DN/friendShake/getShakeList/?(?:\?.*)?$,script-path=https://raw.githubusercontent.com/ForestofTime/Surge/main/JS/ChinaMobileAds.js?v=3,requires-body=true,max-size=1048576,timeout=10,engine=webview

@@ -141,6 +141,19 @@ function cleanNavigation(payload) {
   return changed;
 }
 
+// 12.5.9 同一路径也返回首屏业务卡。只识别已观察到的追加批次，不单凭响应大小清空页面。
+function isHomeFeedBatch() {
+  const request = $request.headers;
+  const body = $response.body;
+  return $request.method === 'POST'
+    && /^ChinaMobile\/12\.5\.9(?:\s|$)/i.test(getHeader(request, 'user-agent'))
+    && Number(getHeader(request, 'x-qen')) === 14
+    && Number(getHeader(request, 'content-length')) === 1068
+    && Number(getHeader($response.headers, 'x-pen')) === 14
+    && typeof body === 'string' && body.length >= 180000 && body.length <= 200000
+    && /^[A-Za-z0-9+/]+=*$/.test(body);
+}
+
 function cleanPayload(payload, pathname) {
   if (pathname.endsWith('/init/startInit')) return cleanStartInit(payload);
   if (pathname.endsWith('/newTopPullSecond/getNewTopPullList')) return clearList(payload, 'areaList');
@@ -155,7 +168,20 @@ function cleanPayload(payload, pathname) {
   try {
     const splashOnly = typeof $argument === 'string' && $argument === 'splash-only';
     if (Number($response.status) !== 200) return $done({});
-    const pathname = new URL($request.url).pathname.replace(/\/$/, '');
+    const url = new URL($request.url);
+    const pathname = url.pathname.replace(/\/$/, '');
+    if (url.hostname === 'client.app.coc.10086.cn' && pathname === '/biz-orange/DN/homePage/getTopAreaList'
+        && typeof $argument === 'string' && $argument.startsWith('home=')) {
+      const flags = $argument.split('&');
+      if (isHomeFeedBatch()) {
+        if (!flags.includes('feed=1')) return $done({});
+        return $done({
+          headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
+          body: JSON.stringify({ retCode: '000000', rspBody: { areaList: [], hasMore: false } }),
+        });
+      }
+      if (!flags.includes('home=1')) return $done({});
+    }
     const clean = payload => splashOnly ? cleanSplashOnly(payload) : cleanPayload(payload, pathname);
     const decryptMode = getMode('x-pen');
     const encryptMode = getMode('r-token');
