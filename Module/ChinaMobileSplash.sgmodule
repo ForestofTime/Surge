@@ -1,20 +1,24 @@
 #!name=中国移动仅去开屏
-#!desc=拦截开屏图片并回空 startInit（含其他启动配置）。勿叠加墨鱼或完整版；启动异常请停用。v3
-#!author=RuCu6（匹配规则） / fmz200（本地应答参考） / ForestofTime
+#!desc=本地返回最小无广告启动配置，拦截主备开屏图。会替换 startInit 的其他配置，勿叠加同类模块。v4
+#!author=RuCu6（匹配规则） / ForestofTime
 #!category=AdBlock
 #!homepage=https://github.com/ForestofTime/Surge
 #!raw-url=https://raw.githubusercontent.com/ForestofTime/Surge/main/Module/ChinaMobileSplash.sgmodule
 #!date=2026-12-26
-#!version=3
+#!version=4
 
 # 来源：https://github.com/Uu1819/Uu1819/blob/99ac4b4f8b7a37eac5ce9a13e5cccee538dc4119/rules/MyBlockAds.source.lpx#L513-L514
-# 参考：https://github.com/fmz200/wool_scripts/blob/0cf9c3c5167584d3a4103acc715d7d17963e7abb/Surge/module/split/partZ/ChinaMobile.sgmodule
-# 启动配置与开屏素材分开下发，不封共享 IP 或整个素材目录。
+# v3 单个空格仍会出现倒计时；按仓库 startInit 结构返回无图片、无跳转、禁用 SDK 等待的配置。
+# 覆盖整个启动响应。启动或业务异常时停用本模块。
 [Map Local]
-(?i)^https://(?:client\.app\.coc|clientaccess)\.10086\.cn/biz-orange/DN/init/startInit/?(?:\?.*)?$ data-type=text data=" " status-code=200 header="Cache-Control:no-store"
+(?i)^https://(?:client\.app\.coc|clientaccess)\.10086\.cn/biz-orange/DN/init/startInit/?(?:\?.*)?$ data-type=text data="{\"retCode\":\"000000\",\"rspBody\":{\"startImgurl\":\"\",\"startImgUrl\":\"\",\"actionUrl\":\"\",\"sdkAdWaitTime\":-1}}" status-code=200 header="Content-Type:application/json" header="Cache-Control:no-store"
 
-# 12.5.9：已核实的红包广告原图及同目录 1320×2347 轮换图。保留 1320×2868 背景和小图标。
-(?i)^https://res\.app\.coc\.10086\.cn/qwhdcdn_cmcc-cs_cn/prd-mgcenter/(?:a4dac27dcb9b4150994c1f26e6a934ab\.jpg(?:\?.*)?|[^/?#]+\.(?:jpe?g|png|webp|gif|avif)(?=(?:\?[^#]*&|\?)width=1320(?:\.0+)?(?:&|$))(?=(?:\?[^#]*&|\?)height=2347(?:\.0+)?(?:&|$))\?.*)$ data-type=text data="" status-code=404 header="Cache-Control:no-store"
+# 12.5.9：res 失败后会从 img 重试相同素材。保留 1320×2868 背景和小图标。
+(?i)^https://(?:res|img)\.app\.coc\.10086\.cn/qwhdcdn_cmcc-cs_cn/prd-mgcenter/(?:(?:a4dac27dcb9b4150994c1f26e6a934ab|3388c5cdf2ac49708e697700328ebc12|1be55af0093d452abb3ce43e69b7bff1)\.jpg(?:\?.*)?|[^/?#]+\.(?:jpe?g|png|webp|gif|avif)(?=(?:\?[^#]*&|\?)width=1320(?:\.0+)?(?:&|$))(?=(?:\?[^#]*&|\?)height=2347(?:\.0+)?(?:&|$))\?.*)$ data-type=text data="" status-code=404 header="Cache-Control:no-store"
+
+[Script]
+# 轮换图只有 fmt=webp，无宽高参数；不能拦截同目录的普通业务图。
+中国移动-开屏画布 = type=http-response,pattern=(?i)^https://(?:res|img)\.app\.coc\.10086\.cn/qwhdcdn_cmcc-cs_cn/prd-mgcenter/[0-9a-f]{32}\.jpe?g\?fmt=webp$,script-path=https://raw.githubusercontent.com/ForestofTime/Surge/main/JS/ChinaMobileSplashImage.js?v=4,requires-body=true,binary-body-mode=true,max-size=2097152,timeout=3
 
 [MITM]
-hostname = %APPEND% client.app.coc.10086.cn, clientaccess.10086.cn, res.app.coc.10086.cn
+hostname = %APPEND% client.app.coc.10086.cn, clientaccess.10086.cn, res.app.coc.10086.cn, img.app.coc.10086.cn

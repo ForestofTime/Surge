@@ -12,7 +12,6 @@ const readIfPresent = (file) => (fs.existsSync(file) ? fs.readFileSync(file, 'ut
 const moduleText = readIfPresent(modulePath);
 const scriptText = readIfPresent(scriptPath);
 const splashModule = fs.readFileSync(path.join(repoRoot, 'Module/ChinaMobileSplash.sgmodule'), 'utf8');
-// v1 订阅仍会调用共享脚本的字段过滤分支，保留兼容性测试。
 const splashArgument = 'splash-only';
 
 const KEYS = {
@@ -64,16 +63,17 @@ async function runScript({ url, data, decryptMode = 14, encryptMode = 14, rawBod
   return result;
 }
 
-const localRules = splashModule.split('[Map Local]')[1].split('[MITM]')[0].split('\n')
+const localRules = splashModule.split('[Map Local]')[1].split('[Script]')[0].split('\n')
   .map(line => line.trim()).filter(line => line && !line.startsWith('#'));
 
-test('splash v3 retains the bounded startInit rule and adds the image host', () => {
-  assert.deepEqual(splashModule.match(/^\[.+\]$/gm), ['[Map Local]', '[MITM]']);
-  assert.match(splashModule, /^#!version=3$/m);
-  assert.doesNotMatch(splashModule, /script-path=/);
-  assert.match(splashModule, /^hostname = %APPEND% client\.app\.coc\.10086\.cn, clientaccess\.10086\.cn, res\.app\.coc\.10086\.cn$/m);
+test('splash v4 returns a minimal no-splash startup response instead of a blank', () => {
+  assert.deepEqual(splashModule.match(/^\[.+\]$/gm), ['[Map Local]', '[Script]', '[MITM]']);
+  assert.match(splashModule, /^#!version=4$/m);
+  assert.match(splashModule, /^hostname = %APPEND% client\.app\.coc\.10086\.cn, clientaccess\.10086\.cn, res\.app\.coc\.10086\.cn, img\.app\.coc\.10086\.cn$/m);
   assert.equal(localRules.length, 2);
-  const [, pattern] = localRules[0].match(/^(\S+) data-type=text data=" " status-code=200 header="Cache-Control:no-store"$/);
+  const [, pattern, data] = localRules[0].match(/^(\S+) data-type=text data=(".*?") status-code=200 header="Content-Type:application\/json" header="Cache-Control:no-store"$/);
+  assert.deepEqual(JSON.parse(JSON.parse(data)), { retCode: '000000',
+    rspBody: { startImgurl: '', startImgUrl: '', actionUrl: '', sdkAdWaitTime: -1 } });
   assert.ok(pattern.startsWith('(?i)'));
   const re = new RegExp(pattern.slice(4), 'i');
   for (const host of ['client.app.coc.10086.cn', 'clientaccess.10086.cn']) {
@@ -91,13 +91,21 @@ test('splash v3 retains the bounded startInit rule and adds the image host', () 
   }
 });
 
-test('splash v3 blocks the confirmed creative and rotated splash images, not shared CDN artwork', () => {
+test('splash blocks primary and fallback creative requests, not shared CDN artwork', () => {
   const [, pattern] = localRules[1].match(/^\(\?i\)(\S+) data-type=text data="" status-code=404 header="Cache-Control:no-store"$/);
   const re = new RegExp(pattern, 'i');
   const root = 'https://res.app.coc.10086.cn/qwhdcdn_cmcc-cs_cn/prd-mgcenter/';
   const size = '?width=1320.00&fmt=webp&height=2347.00';
   assert.ok(re.test(root + 'a4dac27dcb9b4150994c1f26e6a934ab.jpg'));
   assert.ok(re.test(root + 'rotated.jpg' + size));
+  const backup = root.replace('res.', 'img.');
+  assert.ok(re.test(backup + 'a4dac27dcb9b4150994c1f26e6a934ab.jpg' + size));
+  assert.ok(re.test(backup + 'rotated.jpg' + size));
+  for (const id of ['3388c5cdf2ac49708e697700328ebc12', '1be55af0093d452abb3ce43e69b7bff1']) {
+    for (const host of [root, backup]) assert.ok(re.test(host + id + '.jpg?fmt=webp'));
+  }
+  assert.ok(!re.test(backup + 'normal.jpg?width=1320&height=2868'));
+  assert.ok(!re.test(root.replace('res.', 'other.') + 'rotated.jpg' + size));
   assert.ok(re.test(root + 'next.webp?height=2347&width=1320&fmt=webp'));
   for (const suffix of ['', '?width=1320.00&fmt=webp&height=2868.00', '?width=158&height=158',
     '?width=1320&height=23470', '?xwidth=1320&height=2347', '?width=1320&height=70.40']) {
@@ -106,6 +114,43 @@ test('splash v3 blocks the confirmed creative and rotated splash images, not sha
   assert.ok(!re.test(root + 'archive.zip' + size));
   assert.ok(!re.test(root.replace('prd-mgcenter', 'other') + 'normal.png' + size));
   assert.ok(!re.test(root.replace('.cn/', '.cn.example.org/') + 'normal.png' + size));
+});
+
+test('undimensioned WebP variants require a matching splash canvas and successful response', () => {
+  const [, pattern] = splashModule.match(/type=http-response,pattern=\(\?i\)([^,]+),script-path=.*\/JS\/ChinaMobileSplashImage\.js\?v=4,requires-body=true,binary-body-mode=true/);
+  const re = new RegExp(pattern, 'i');
+  const url = 'https://img.app.coc.10086.cn/qwhdcdn_cmcc-cs_cn/prd-mgcenter/' + 'f'.repeat(32) + '.jpg?fmt=webp';
+  assert.ok(re.test(url));
+  assert.ok(re.test(url.replace('img.', 'res.')));
+  assert.ok(!re.test(url.replace('prd-mgcenter', 'other')));
+  assert.ok(!re.test(url + '&width=1320&height=2868'));
+  const script = fs.readFileSync(path.join(repoRoot, 'JS/ChinaMobileSplashImage.js'), 'utf8');
+  function run(body, status = 200) {
+    let result;
+    vm.runInNewContext(script, { $response: { body, status }, Uint8Array, $done: v => { result = v; } });
+    return result;
+  }
+  for (const extended of [false, true]) {
+    const data = Buffer.alloc(40);
+    data.write('RIFF');
+    data.writeUInt32LE(32, 4);
+    data.write(extended ? 'WEBPVP8X' : 'WEBPVP8 ', 8);
+    data.writeUInt32LE(extended ? 10 : 20, 16);
+    if (!extended) data.set([0x9d, 1, 0x2a], 23);
+    const setSize = (w, h) => {
+      data.writeUInt16LE(extended ? w - 1 : w, extended ? 24 : 26);
+      data.writeUInt16LE(extended ? h - 1 : h, extended ? 27 : 28);
+    };
+    setSize(1242, 2208);
+    assert.equal(run(data).status, 404);
+    assert.equal(run(data).body.length, 0);
+    assert.equal(run(data, 206).status, undefined);
+    assert.equal(run(data.subarray(0, 30)).status, undefined);
+    setSize(1320, 2868);
+    assert.equal(run(data).status, undefined);
+    setSize(1242, 2220);
+    assert.equal(run(data).status, undefined);
+  }
 });
 
 test('splash mode preserves business switches and envelope across response formats', async () => {
