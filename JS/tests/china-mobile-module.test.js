@@ -183,7 +183,7 @@ test('publishes a bounded repository-native China Mobile module', () => {
   assert.ok(moduleText, 'Module/ChinaMobile.sgmodule must exist');
   assert.ok(scriptText, 'JS/ChinaMobileAds.js must exist');
   assert.match(moduleText, /^#!name=中国移动去广告$/m);
-  assert.match(moduleText, /^#!desc=.*v5$/m);
+  assert.match(moduleText, /^#!desc=.*v6$/m);
   assert.match(moduleText, /^中国移动-新版首页推广位 = .*ChinaMobileAds\.js\?v=5,argument="home=\{\{\{首页推广位\}\}\}&feed=\{\{\{首页瀑布流\}\}\}"/m);
   assert.match(moduleText, /^#!raw-url=https:\/\/raw\.githubusercontent\.com\/ForestofTime\/Surge\/main\/Module\/ChinaMobile\.sgmodule$/m);
   assert.doesNotMatch(moduleText, /script\.hub|script-path=.*(?:Yuheng0101|xchun5678)/);
@@ -195,8 +195,8 @@ test('publishes a bounded repository-native China Mobile module', () => {
 });
 
 test('uses unique task names and only the six required MITM hosts', () => {
-  const names = [...moduleText.matchAll(/^([^#\s][^=]+?)\s*=\s*type=http-response/gm)].map((match) => match[1].trim());
-  assert.equal(names.length, 8);
+  const names = [...moduleText.matchAll(/^([^#\s][^=]+?)\s*=\s*type=http-(?:request|response)/gm)].map((match) => match[1].trim());
+  assert.equal(names.length, 9);
   assert.equal(new Set(names).size, names.length);
   assert.match(moduleText, /^hostname = %APPEND% client\.app\.coc\.10086\.cn, clientaccess\.10086\.cn, h\.app\.coc\.10086\.cn, res\.app\.coc\.10086\.cn, img\.app\.coc\.10086\.cn, qwhdcdn\.cmcc-cs\.cn$/m);
   assert.doesNotMatch(moduleText, /wo\.cn|admarket\.10086\.cn|adimg\.10086\.cn/);
@@ -215,18 +215,19 @@ test('all switch combinations gate only their own rules, including every v4 spla
     首页悬浮: [client + 'emotionMarket/getEmotionMarketNew', client + 'newMarketService/getNewMarket',
       api + 'DA/liveSuspension/getPageCode', cdn + '9f5f9f856a8849e3ab01088c9510ec7e.gif'],
     首页推广位: [h + 'homeArea/getTopAreaList',
+      cdn + '7f67d5d2d4a8417da5165a1d1dc63fa7.png?fmt=webp', cdn + '5865e70c435e44b3ba18eafb5ffecfc8.jpg',
       cdn + 'd411efa9fa9243269199938c8a7fe771.png?fmt=webp', cdn + '8d8c9f8f6b7d48f3ba7aefb8ab7341e7.jpg'],
     活动弹窗: [h + 'popupWindow/getDetail', h + 'popupWindow/getDetail/?v=1', client + 'homepagePopup/getSortInfo', cdn + '28c445164a16453088023b28f151f415.png'],
     办理横幅: [client + 'bottomNavigationService/getNavigationInfo', h + 'navigation/getNavigationNewInfo'],
     我的摇一摇: [client + 'friendShake/getShakeList'],
-    推广气泡: [api + 'DH/toast/august/getToast', api + 'DH/toast/august/getPages?a=1'],
+    推广气泡: [client + 'toast/getToastRule', api + 'DH/toast/august/getToast', api + 'DH/toast/august/getPages?a=1'],
     我的推荐流: [client + 'mypage/getMyPageWaterFall', cdn + 'b33119ec070b46a1afcd71486848a936.gif'],
     首页瀑布流: [client + 'homePage/getTopAreaList'],
   };
   const names = Object.keys(targets);
   assert.deepEqual(moduleText.match(/^#!arguments=(.*)$/m)[1].split(','), names.map(k => k + ':1'));
-  const lines = moduleText.split('\n').filter(l => l.includes(' data-type=') || l.includes('type=http-response'));
-  assert.equal(lines.length, 21);
+  const lines = moduleText.split('\n').filter(l => l.includes(' data-type=') || /type=http-(request|response)/.test(l));
+  assert.equal(lines.length, 22);
   for (const line of lines.filter(l => l.includes('{{{开屏广告}}}'))) {
     const original = line.replace('中国移动全面-', '中国移动-').replace('(?={{{开屏广告}}}0086\\.)', '');
     if (line.includes('/init/startInit')) {
@@ -244,13 +245,13 @@ test('all switch combinations gate only their own rules, including every v4 spla
     });
     for (const name of names) {
       for (const url of targets[name]) {
-        const expected = name === '首页瀑布流' ? enabled(name) || enabled('首页推广位') : enabled(name);
+        const expected = name === '首页瀑布流' ? enabled(name) + (enabled(name) || enabled('首页推广位')) : enabled(name);
         assert.equal(rules.filter(re => re.test(url)).length, expected, name + ':' + mask);
       }
     }
     for (const url of [client + 'init/getNavigation', api + 'LN/uamonekeylogin/autoLogin',
       h + 'popupWindow/getDetailExtra', client + 'init/startInitExtra', client + 'homePage/getTopAreaListExtra', client + 'myPageNew/getMyPageNew', h + 'MyPage/getFamilyCube',
-      api + 'DH/toast/august/getToastDetail', api + 'DH/msg/ph/unReadTotal', client + 'multipleInterfaces/aggregationData',
+      client + 'toast/getToastRuleExtra', api + 'DH/toast/august/getToastDetail', api + 'DH/msg/ph/unReadTotal', client + 'multipleInterfaces/aggregationData',
       api + 'SHS/balance/getBalanceRule', api + 'BN/payFeesQuery/getPayFeesQueryInfo',
       cdn + 'f64a87e2ad5c466da8bd97e82c9a2f77.png?fmt=webp', cdn + '3035cf3a21a44d33b912ac7d492ff3d6.png',
       cdn + '192a044921fc4dc3988f219b28fd51c9.png']) {
@@ -259,7 +260,35 @@ test('all switch combinations gate only their own rules, including every v4 spla
   }
 });
 
-test('home feed only empties a matching second batch and leaves all primary requests alone', async () => {
+test('12.5.9 feed is answered before download, independent of response size', () => {
+  assert.match(moduleText, /^中国移动-首页瀑布流 = type=http-request,.*ChinaMobileFeed\.js\?v=6,requires-body=true/m);
+  const feed = fs.readFileSync(path.join(repoRoot, 'JS/ChinaMobileFeed.js'), 'utf8');
+  const url = 'https://client.app.coc.10086.cn/biz-orange/DN/homePage/getTopAreaList';
+  const headers = { 'User-Agent': 'ChinaMobile/12.5.9 iOS', 'content-length': '1068', 'X-Qen': '14' };
+  function run(overrides) {
+    const results = [];
+    vm.runInNewContext(feed, {
+      $request: { url, method: 'POST', headers, body: 'A'.repeat(1068), ...overrides },
+      $done: value => results.push(value),
+    });
+    assert.equal(results.length, 1);
+    return JSON.parse(JSON.stringify(results[0]));
+  }
+  for (const target of [url, url + '/?v=1']) {
+    assert.deepEqual(run({ url: target }), { response: { status: 204, headers: { 'Cache-Control': 'no-store' } } });
+  }
+  for (const override of [
+    { headers: { ...headers, 'content-length': '984' }, body: 'A'.repeat(984) },
+    { headers: { ...headers, 'content-length': '984' } }, { body: undefined },
+    { body: ' '.repeat(1068) }, { method: 'GET' }, { headers: {} },
+    { headers: { ...headers, 'X-Qen': '2' } },
+    { headers: { ...headers, 'User-Agent': 'ChinaMobile/12.5.90 iOS' } },
+    { url: url + 'Other' }, { url: url.replace('client.', 'other.') },
+    { url: url.replace('homePage/getTopAreaList', 'multipleInterfaces/aggregationData') },
+  ]) assert.deepEqual(run(override), {});
+});
+
+test('response fallback only empties a matching second batch and leaves primary requests alone', async () => {
   const url = 'https://client.app.coc.10086.cn/biz-orange/DN/homePage/getTopAreaList';
   const headers = { 'User-Agent': 'ChinaMobile/12.5.9 iOS', 'Content-Length': '1068', 'X-Qen': '14' };
   const input = { url, headers, rawBody: 'A'.repeat(189824), method: 'POST', argument: 'home=1&feed=1' };

@@ -1,13 +1,13 @@
 #!name=中国移动去广告
-#!desc=覆盖原版七项净化，独立控制首页推广、首页瀑布流和我的推荐流。勿叠加同类模块。v5
+#!desc=独立控制首页推广、首页瀑布流和我的推荐流。12.5.9 追加批次在请求阶段处理，部分图位可能留白。v6
 #!author=Yuheng0101 / RuCu6 / ForestofTime
 #!category=AdBlock
 #!homepage=https://github.com/ForestofTime/Surge
 #!raw-url=https://raw.githubusercontent.com/ForestofTime/Surge/main/Module/ChinaMobile.sgmodule
 #!date=2026-12-26
-#!version=5
+#!version=6
 #!arguments=开屏广告:1,首页下拉:1,首页悬浮:1,首页推广位:1,活动弹窗:1,办理横幅:1,我的摇一摇:1,推广气泡:1,我的推荐流:1,首页瀑布流:1
-#!arguments-desc=1=开启净化（默认），0=保留原样。\n开屏广告：替换整个 startInit 启动配置（含原版四项启动开关），同时拦截主备开屏图和轮换画布。启动异常时请设为 0。\n首页下拉：下拉二楼推广。首页悬浮：营销浮层。首页推广位：指定区域和推广卡片。\n活动弹窗：通用弹窗详情。办理横幅：办理页横幅。我的摇一摇：个人页摇一摇弹窗。\n推广气泡：首页及我的底部运营提示，可能同时隐藏该通道的其他提示。我的推荐流：我的页面瀑布流及预约购机推广图，不拦截个人中心主接口。\n首页瀑布流：过滤 12.5.9 首页下滑时追加的推荐批次，可能同时隐藏该批次的直播与活动卡片；设为 0 可恢复。
+#!arguments-desc=1=开启净化（默认），0=保留原样。\n开屏广告：替换整个 startInit 启动配置（含原版四项启动开关），同时拦截主备开屏图和轮换画布。启动异常时请设为 0。\n首页下拉：下拉二楼推广。首页悬浮：营销浮层。首页推广位：指定区域和推广卡片。\n活动弹窗：通用弹窗详情。办理横幅：办理页横幅。我的摇一摇：个人页摇一摇弹窗。\n推广气泡：首页及我的底部运营提示，可能同时隐藏该通道的其他提示。我的推荐流：我的页面瀑布流及预约购机推广图，不拦截个人中心主接口。\n首页瀑布流：仅对 12.5.9 已识别的首页追加请求返回 204，可能同时隐藏该批次的直播与活动卡片；设为 0 可恢复。
 
 # 上游：https://github.com/Yuheng0101/X/blob/a9cd1900b97f7ed9e77114b63bb7b940a2594c05/Scripts/ChinaMobile/NoAds.js
 # 仅作学习研究，禁止商用。用 10086 的首位作开关：参数为 1 时前瞻匹配，0 时整条规则失效。
@@ -18,21 +18,21 @@
 ^https?:\/\/h\.app\.coc\.(?={{{活动弹窗}}}0086\.)10086\.cn\/biz-orange\/DH\/popupWindow\/getDetail/?(?:\?.*)?$ data-type=text data="" status-code=200
 
 # 新版使用独立运营接口，避免丢弃首页、导航、个人中心及家庭卡片的混合响应。
-^https://client\.app\.coc\.(?={{{推广气泡}}}0086\.)10086\.cn/biz-orange/DH/toast/august/(?:getPages|getToast)/?(?:\?.*)?$ data-type=text data="{\"retCode\":\"000000\",\"rspBody\":{\"pageList\":[],\"toastList\":[]}}" status-code=200 header="Content-Type:application/json|Cache-Control:no-store"
+^https://client\.app\.coc\.(?={{{推广气泡}}}0086\.)10086\.cn/biz-orange/(?:DH/toast/august/(?:getPages|getToast)|DN/toast/getToastRule)/?(?:\?.*)?$ data-type=text data="{\"retCode\":\"000000\",\"rspBody\":{\"pageList\":[],\"toastList\":[],\"ruleList\":[]}}" status-code=200 header="Content-Type:application/json|Cache-Control:no-store"
 ^https://client\.app\.coc\.(?={{{活动弹窗}}}0086\.)10086\.cn/biz-orange/DN/homepagePopup/getSortInfo/?(?:\?.*)?$ data-type=text data="{\"retCode\":\"000000\",\"rspBody\":{\"sortList\":[]}}" status-code=200 header="Content-Type:application/json|Cache-Control:no-store"
 ^https://client\.app\.coc\.(?={{{首页悬浮}}}0086\.)10086\.cn/biz-orange/(?:DN/newMarketService/getNewMarket|DA/liveSuspension/getPageCode)/?(?:\?.*)?$ data-type=text data="{\"retCode\":\"000000\",\"rspBody\":{\"pageList\":[]}}" status-code=200 header="Content-Type:application/json|Cache-Control:no-store"
 ^https://client\.app\.coc\.(?={{{我的推荐流}}}0086\.)10086\.cn/biz-orange/DN/mypage/getMyPageWaterFall/?(?:\?.*)?$ data-type=text data="{\"retCode\":\"000000\",\"rspBody\":{\"list\":[],\"hasMore\":false}}" status-code=200 header="Content-Type:application/json|Cache-Control:no-store"
 
 # 已核对的轮换图；同尺寸的业务入口、背景、设备图和客服图标不按尺寸拦截。
 # 首页组队领话费、签到/福利轮播、套餐推荐。
-^https://(?:res|img)\.app\.coc\.(?={{{首页推广位}}}0086\.)10086\.cn/qwhdcdn_cmcc-cs_cn/prd-mgcenter/(?:d411efa9fa9243269199938c8a7fe771\.png|8d8c9f8f6b7d48f3ba7aefb8ab7341e7\.jpg|c3ecf2f5fe73489eb284568c7c369c7c\.jpg|7e2997aa70ee40c8bcd13b0f7542c011\.png|fa8e81c39bc640998f7a52c50bd07070\.png|9805b5224bf243fca3069217015f9242\.png)(?:\?.*)?$ data-type=tiny-gif status-code=200 header="Cache-Control:no-store"
+^https://(?:res|img)\.app\.coc\.(?={{{首页推广位}}}0086\.)10086\.cn/qwhdcdn_cmcc-cs_cn/prd-mgcenter/(?:7f67d5d2d4a8417da5165a1d1dc63fa7\.png|8170e933f1ef498196e7e72dfa17d7b4\.png|305bf40440a84bb3b8a331f8a3ec1ec2\.png|5865e70c435e44b3ba18eafb5ffecfc8\.jpg|94079ade3413461097d5cab6c06a2945\.png|09e87caafbf848efa72ddbf3f95970dd\.jpg|20e1ffa6c740498e875617171111e0cc\.png|d04c6ef1328f4562a8a568ff0284b1a6\.png|d411efa9fa9243269199938c8a7fe771\.png|8d8c9f8f6b7d48f3ba7aefb8ab7341e7\.jpg|c3ecf2f5fe73489eb284568c7c369c7c\.jpg|7e2997aa70ee40c8bcd13b0f7542c011\.png|fa8e81c39bc640998f7a52c50bd07070\.png|9805b5224bf243fca3069217015f9242\.png)(?:\?.*)?$ data-type=tiny-gif status-code=200 header="Cache-Control:no-store"
 # AI 豆兑好物浮标。
 ^https://(?:res|img)\.app\.coc\.(?={{{首页悬浮}}}0086\.)10086\.cn/qwhdcdn_cmcc-cs_cn/prd-mgcenter/9f5f9f856a8849e3ab01088c9510ec7e\.gif(?:\?.*)?$ data-type=tiny-gif status-code=200 header="Cache-Control:no-store"
 # 二楼签到海报与背景。直连 CDN 不含 10086，在海报文件名的数字 1 处校验同一开关。
 ^https://(?:res|img)\.app\.coc\.(?={{{首页下拉}}}0086\.)10086\.cn/qwhdcdn_cmcc-cs_cn/prd-mgcenter/(?:a6333f69042d4d68805d1b5dd73f1285\.jpg|8b06487f4abd473682bee5e12ab677cd\.jpg)(?:\?.*)?$ data-type=tiny-gif status-code=200 header="Cache-Control:no-store"
 ^https://qwhdcdn\.cmcc-cs\.cn/prd-mgcenter/a6333f69042d4d68805d(?={{{首页下拉}}})1b5dd73f1285\.jpg(?:\?.*)?$ data-type=tiny-gif status-code=200 header="Cache-Control:no-store"
 # 福利精选中的抽奖投放、换机及促销弹图。
-^https://(?:res|img)\.app\.coc\.(?={{{活动弹窗}}}0086\.)10086\.cn/qwhdcdn_cmcc-cs_cn/prd-mgcenter/(?:28c445164a16453088023b28f151f415\.png|3d1aa3cbbd46455187825b717dea66e6\.png|abf95a72a17e46dbbcba0f2a5fad2254\.jpg)(?:\?.*)?$ data-type=tiny-gif status-code=200 header="Cache-Control:no-store"
+^https://(?:res|img)\.app\.coc\.(?={{{活动弹窗}}}0086\.)10086\.cn/qwhdcdn_cmcc-cs_cn/prd-mgcenter/(?:216e95c7e5224fe29f4b6547cbfec4ca\.jpg|617b4d7e49034caeaafcfaa16667234e\.png|28c445164a16453088023b28f151f415\.png|3d1aa3cbbd46455187825b717dea66e6\.png|abf95a72a17e46dbbcba0f2a5fad2254\.jpg)(?:\?.*)?$ data-type=tiny-gif status-code=200 header="Cache-Control:no-store"
 # 我的：领奖、预约购机及营销海报，不处理家庭宽带信息和设备型号。
 ^https://(?:res|img)\.app\.coc\.(?={{{我的推荐流}}}0086\.)10086\.cn/qwhdcdn_cmcc-cs_cn/prd-mgcenter/(?:b33119ec070b46a1afcd71486848a936\.gif|ef6e2c1e39d04009b3ceba075cb0b8e6\.png|46d49b28f2e84280aba49fa426d0c604\.png|28b885238ac54f498acf90ce2e828a81\.jpg|37d640048a1041469a42541385e99a3c\.jpg|52ec567693b04ed1a8038e2b6b3cd13c\.png|f426cfdde7d14dc996827378ed5bd765\.png|19d69539afc34b7081db8a3d7aa805b7\.jpg|ab252d9700ab4cd1bde9a04710a03c55\.jpg)(?:\?.*)?$ data-type=tiny-gif status-code=200 header="Cache-Control:no-store"
 
@@ -41,7 +41,8 @@
 中国移动-首页下拉 = type=http-response,pattern=^https?://client\.app\.coc\.(?={{{首页下拉}}}0086\.)10086\.cn/biz-orange/DN/newTopPullSecond/getNewTopPullList/?(?:\?.*)?$,script-path=https://raw.githubusercontent.com/ForestofTime/Surge/main/JS/ChinaMobileAds.js?v=5,requires-body=true,max-size=1048576,timeout=10,engine=webview
 中国移动-首页悬浮 = type=http-response,pattern=^https?://client\.app\.coc\.(?={{{首页悬浮}}}0086\.)10086\.cn/biz-orange/DN/emotionMarket/getEmotionMarketNew/?(?:\?.*)?$,script-path=https://raw.githubusercontent.com/ForestofTime/Surge/main/JS/ChinaMobileAds.js?v=5,requires-body=true,max-size=1048576,timeout=10,engine=webview
 中国移动-首页推广位 = type=http-response,pattern=^https?://h\.app\.coc\.(?={{{首页推广位}}}0086\.)10086\.cn/biz-orange/DH/homeArea/getTopAreaList/?(?:\?.*)?$,script-path=https://raw.githubusercontent.com/ForestofTime/Surge/main/JS/ChinaMobileAds.js?v=5,requires-body=true,max-size=1048576,timeout=10,engine=webview
-# 同一路径分两批下发，按首页推广位与首页瀑布流的独立开关分派，只注册一个响应脚本。
+# 12.5.9 追加请求体为 1068 字节，首屏为 984。响应大小会变；保留原有响应脚本兼容首屏及旧格式。
+中国移动-首页瀑布流 = type=http-request,pattern=^https?://client\.app\.coc\.(?={{{首页瀑布流}}}0086\.)10086\.cn/biz-orange/DN/homePage/getTopAreaList/?(?:\?.*)?$,script-path=https://raw.githubusercontent.com/ForestofTime/Surge/main/JS/ChinaMobileFeed.js?v=6,requires-body=true,max-size=4096,timeout=3
 中国移动-新版首页推广位 = type=http-response,pattern=^https?://client\.app\.coc\.(?=(?:{{{首页推广位}}}|{{{首页瀑布流}}})0086\.)10086\.cn/biz-orange/DN/homePage/getTopAreaList/?(?:\?.*)?$,script-path=https://raw.githubusercontent.com/ForestofTime/Surge/main/JS/ChinaMobileAds.js?v=5,argument="home={{{首页推广位}}}&feed={{{首页瀑布流}}}",requires-body=true,max-size=1048576,timeout=10,engine=webview
 中国移动-办理横幅 = type=http-response,pattern=^https?://h\.app\.coc\.(?={{{办理横幅}}}0086\.)10086\.cn/biz-orange/DH/navigation/getNavigationNewInfo/?(?:\?.*)?$,script-path=https://raw.githubusercontent.com/ForestofTime/Surge/main/JS/ChinaMobileAds.js?v=5,requires-body=true,max-size=1048576,timeout=10,engine=webview
 中国移动-新版办理横幅 = type=http-response,pattern=^https?://client\.app\.coc\.(?={{{办理横幅}}}0086\.)10086\.cn/biz-orange/DN/bottomNavigationService/getNavigationInfo/?(?:\?.*)?$,script-path=https://raw.githubusercontent.com/ForestofTime/Surge/main/JS/ChinaMobileAds.js?v=5,requires-body=true,max-size=1048576,timeout=10,engine=webview
