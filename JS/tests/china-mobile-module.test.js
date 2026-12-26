@@ -183,7 +183,7 @@ test('publishes a bounded repository-native China Mobile module', () => {
   assert.ok(moduleText, 'Module/ChinaMobile.sgmodule must exist');
   assert.ok(scriptText, 'JS/ChinaMobileAds.js must exist');
   assert.match(moduleText, /^#!name=中国移动去广告$/m);
-  assert.match(moduleText, /^#!desc=.*v2$/m);
+  assert.match(moduleText, /^#!desc=.*v3$/m);
   assert.match(moduleText, /^#!raw-url=https:\/\/raw\.githubusercontent\.com\/ForestofTime\/Surge\/main\/Module\/ChinaMobile\.sgmodule$/m);
   assert.doesNotMatch(moduleText, /script\.hub|script-path=.*(?:Yuheng0101|xchun5678)/);
   assert.match(moduleText, /script-path=https:\/\/raw\.githubusercontent\.com\/ForestofTime\/Surge\/main\/JS\/ChinaMobileAds\.js\?v=3/);
@@ -193,37 +193,43 @@ test('publishes a bounded repository-native China Mobile module', () => {
   assert.doesNotMatch(moduleText, /max-size=-1/);
 });
 
-test('uses unique task names and only the five required MITM hosts', () => {
+test('uses unique task names and only the six required MITM hosts', () => {
   const names = [...moduleText.matchAll(/^([^#\s][^=]+?)\s*=\s*type=http-response/gm)].map((match) => match[1].trim());
   assert.equal(names.length, 8);
   assert.equal(new Set(names).size, names.length);
-  assert.match(moduleText, /^hostname = %APPEND% client\.app\.coc\.10086\.cn, clientaccess\.10086\.cn, h\.app\.coc\.10086\.cn, res\.app\.coc\.10086\.cn, img\.app\.coc\.10086\.cn$/m);
+  assert.match(moduleText, /^hostname = %APPEND% client\.app\.coc\.10086\.cn, clientaccess\.10086\.cn, h\.app\.coc\.10086\.cn, res\.app\.coc\.10086\.cn, img\.app\.coc\.10086\.cn, qwhdcdn\.cmcc-cs\.cn$/m);
   assert.doesNotMatch(moduleText, /wo\.cn|admarket\.10086\.cn|adimg\.10086\.cn/);
 });
 
-test('all 128 combinations gate only their own rules, including every v4 splash layer', () => {
+test('all switch combinations gate only their own rules, including every v4 splash layer', () => {
   const client = 'https://client.app.coc.10086.cn/biz-orange/DN/';
   const h = 'https://h.app.coc.10086.cn/biz-orange/DH/';
+  const api = 'https://client.app.coc.10086.cn/biz-orange/';
   const cdn = 'https://img.app.coc.10086.cn/qwhdcdn_cmcc-cs_cn/prd-mgcenter/';
   const targets = {
     开屏广告: [client + 'init/startInit', client.replace('client.app.coc', 'clientaccess') + 'init/startInit/',
       cdn + 'other.jpg?height=2347&width=1320', cdn + 'b'.repeat(32) + '.jpg?fmt=webp'],
-    首页下拉: [client + 'newTopPullSecond/getNewTopPullList'],
-    首页悬浮: [client + 'emotionMarket/getEmotionMarketNew'],
-    首页推广位: [client + 'homePage/getTopAreaList', h + 'homeArea/getTopAreaList'],
-    活动弹窗: [h + 'popupWindow/getDetail'],
+    首页下拉: [client + 'newTopPullSecond/getNewTopPullList', cdn + 'a6333f69042d4d68805d1b5dd73f1285.jpg',
+      'https://qwhdcdn.cmcc-cs.cn/prd-mgcenter/a6333f69042d4d68805d1b5dd73f1285.jpg'],
+    首页悬浮: [client + 'emotionMarket/getEmotionMarketNew', client + 'newMarketService/getNewMarket',
+      api + 'DA/liveSuspension/getPageCode', cdn + '9f5f9f856a8849e3ab01088c9510ec7e.gif'],
+    首页推广位: [client + 'homePage/getTopAreaList', h + 'homeArea/getTopAreaList',
+      cdn + 'd411efa9fa9243269199938c8a7fe771.png?fmt=webp', cdn + '8d8c9f8f6b7d48f3ba7aefb8ab7341e7.jpg'],
+    活动弹窗: [h + 'popupWindow/getDetail', client + 'homepagePopup/getSortInfo', cdn + '28c445164a16453088023b28f151f415.png'],
     办理横幅: [client + 'bottomNavigationService/getNavigationInfo', h + 'navigation/getNavigationNewInfo'],
     我的摇一摇: [client + 'friendShake/getShakeList'],
+    推广气泡: [api + 'DH/toast/august/getToast', api + 'DH/toast/august/getPages?a=1'],
+    我的推荐流: [client + 'mypage/getMyPageWaterFall', cdn + 'b33119ec070b46a1afcd71486848a936.gif'],
   };
   const names = Object.keys(targets);
   assert.deepEqual(moduleText.match(/^#!arguments=(.*)$/m)[1].split(','), names.map(k => k + ':1'));
   const lines = moduleText.split('\n').filter(l => l.includes(' data-type=') || l.includes('type=http-response'));
-  assert.equal(lines.length, 11);
+  assert.equal(lines.length, 21);
   for (const line of lines.filter(l => l.includes('{{{开屏广告}}}'))) {
     const original = line.replace('中国移动全面-', '中国移动-').replace('(?={{{开屏广告}}}0086\\.)', '');
     assert.ok(splashModule.includes(original));
   }
-  for (let mask = 0; mask < 128; mask++) {
+  for (let mask = 0; mask < 2 ** names.length; mask++) {
     const enabled = name => Number(Boolean(mask & (1 << names.indexOf(name))));
     const rules = lines.map(line => {
       const pattern = line.match(/pattern=([^,]+)/)?.[1] || line.split(' ')[0];
@@ -235,9 +241,26 @@ test('all 128 combinations gate only their own rules, including every v4 splash 
         assert.equal(rules.filter(re => re.test(url)).length, enabled(name), name + ':' + mask);
       }
     }
-    for (const path of ['init/getNavigation', 'uamonekeylogin/autoLogin', 'homePage/getTopAreaListExtra']) {
-      assert.ok(!rules.some(re => re.test(client + path)));
+    for (const url of [client + 'init/getNavigation', api + 'LN/uamonekeylogin/autoLogin',
+      client + 'homePage/getTopAreaListExtra', client + 'myPageNew/getMyPageNew', h + 'MyPage/getFamilyCube',
+      api + 'DH/toast/august/getToastDetail', api + 'DH/msg/ph/unReadTotal', client + 'multipleInterfaces/aggregationData',
+      api + 'SHS/balance/getBalanceRule', api + 'BN/payFeesQuery/getPayFeesQueryInfo',
+      cdn + 'f64a87e2ad5c466da8bd97e82c9a2f77.png?fmt=webp', cdn + '3035cf3a21a44d33b912ac7d492ff3d6.png',
+      cdn + '192a044921fc4dc3988f219b28fd51c9.png']) {
+      assert.ok(!rules.some(re => re.test(url)), url);
     }
+  }
+});
+
+test('campaign-only mappings return local JSON without caching or redirecting', () => {
+  const maps = moduleText.split('[Map Local]')[1].split('[Script]')[0].split('\n')
+    .filter(l => l.startsWith('^https://client') && l.includes('biz-orange/'));
+  assert.equal(maps.length, 4);
+  for (const rule of maps) {
+    const [, data] = rule.match(/ data=(".*?") status-code=200 header="Content-Type:application\/json\|Cache-Control:no-store"$/);
+    const result = JSON.parse(JSON.parse(data));
+    assert.equal(result.retCode, '000000');
+    assert.ok(Object.values(result.rspBody).every(v => v === false || (Array.isArray(v) && v.length === 0)));
   }
 });
 

@@ -1,13 +1,13 @@
 #!name=中国移动去广告
-#!desc=整合仅去开屏 v4，七项独立开关。请停用独立开屏及其他同类模块。v2
+#!desc=保留开屏 v4，新增营销气泡、活动弹窗和我的推荐流过滤。勿叠加独立开屏或同类模块。v3
 #!author=Yuheng0101 / RuCu6 / ForestofTime
 #!category=AdBlock
 #!homepage=https://github.com/ForestofTime/Surge
 #!raw-url=https://raw.githubusercontent.com/ForestofTime/Surge/main/Module/ChinaMobile.sgmodule
 #!date=2026-12-26
-#!version=2
-#!arguments=开屏广告:1,首页下拉:1,首页悬浮:1,首页推广位:1,活动弹窗:1,办理横幅:1,我的摇一摇:1
-#!arguments-desc=1=开启净化（默认），0=保留原样。\n开屏广告：替换整个 startInit 启动配置，同时拦截主备开屏图和轮换画布。启动异常时请设为 0。\n首页下拉：下拉二楼推广。首页悬浮：营销浮层。首页推广位：指定区域和推广卡片。\n活动弹窗：通用弹窗详情。办理横幅：办理页横幅。我的摇一摇：个人页摇一摇弹窗。
+#!version=3
+#!arguments=开屏广告:1,首页下拉:1,首页悬浮:1,首页推广位:1,活动弹窗:1,办理横幅:1,我的摇一摇:1,推广气泡:1,我的推荐流:1
+#!arguments-desc=1=开启净化（默认），0=保留原样。\n开屏广告：替换整个 startInit 启动配置，同时拦截主备开屏图和轮换画布。启动异常时请设为 0。\n首页下拉：下拉二楼推广。首页悬浮：营销浮层。首页推广位：指定区域和推广卡片。\n活动弹窗：通用弹窗详情。办理横幅：办理页横幅。我的摇一摇：个人页摇一摇弹窗。\n推广气泡：首页及我的底部运营提示，可能同时隐藏该通道的其他提示。我的推荐流：我的页面瀑布流及预约购机推广图，不拦截个人中心主接口。
 
 # 上游：https://github.com/Yuheng0101/X/blob/a9cd1900b97f7ed9e77114b63bb7b940a2594c05/Scripts/ChinaMobile/NoAds.js
 # 仅作学习研究，禁止商用。用 10086 的首位作开关：参数为 1 时前瞻匹配，0 时整条规则失效。
@@ -16,6 +16,25 @@
 (?i)^https://(?:client\.app\.coc|clientaccess)\.(?={{{开屏广告}}}0086\.)10086\.cn/biz-orange/DN/init/startInit/?(?:\?.*)?$ data-type=text data="{\"retCode\":\"000000\",\"rspBody\":{\"startImgurl\":\"\",\"startImgUrl\":\"\",\"actionUrl\":\"\",\"sdkAdWaitTime\":-1}}" status-code=200 header="Content-Type:application/json" header="Cache-Control:no-store"
 (?i)^https://(?:res|img)\.app\.coc\.(?={{{开屏广告}}}0086\.)10086\.cn/qwhdcdn_cmcc-cs_cn/prd-mgcenter/(?:(?:a4dac27dcb9b4150994c1f26e6a934ab|3388c5cdf2ac49708e697700328ebc12|1be55af0093d452abb3ce43e69b7bff1)\.jpg(?:\?.*)?|[^/?#]+\.(?:jpe?g|png|webp|gif|avif)(?=(?:\?[^#]*&|\?)width=1320(?:\.0+)?(?:&|$))(?=(?:\?[^#]*&|\?)height=2347(?:\.0+)?(?:&|$))\?.*)$ data-type=text data="" status-code=404 header="Cache-Control:no-store"
 ^https?:\/\/h\.app\.coc\.(?={{{活动弹窗}}}0086\.)10086\.cn\/biz-orange\/DH\/popupWindow\/getDetail(?:\?.*)?$ data-type=text data=" " status-code=200
+
+# 新版使用独立运营接口，避免丢弃首页、导航、个人中心及家庭卡片的混合响应。
+^https://client\.app\.coc\.(?={{{推广气泡}}}0086\.)10086\.cn/biz-orange/DH/toast/august/(?:getPages|getToast)/?(?:\?.*)?$ data-type=text data="{\"retCode\":\"000000\",\"rspBody\":{\"pageList\":[],\"toastList\":[]}}" status-code=200 header="Content-Type:application/json|Cache-Control:no-store"
+^https://client\.app\.coc\.(?={{{活动弹窗}}}0086\.)10086\.cn/biz-orange/DN/homepagePopup/getSortInfo/?(?:\?.*)?$ data-type=text data="{\"retCode\":\"000000\",\"rspBody\":{\"sortList\":[]}}" status-code=200 header="Content-Type:application/json|Cache-Control:no-store"
+^https://client\.app\.coc\.(?={{{首页悬浮}}}0086\.)10086\.cn/biz-orange/(?:DN/newMarketService/getNewMarket|DA/liveSuspension/getPageCode)/?(?:\?.*)?$ data-type=text data="{\"retCode\":\"000000\",\"rspBody\":{\"pageList\":[]}}" status-code=200 header="Content-Type:application/json|Cache-Control:no-store"
+^https://client\.app\.coc\.(?={{{我的推荐流}}}0086\.)10086\.cn/biz-orange/DN/mypage/getMyPageWaterFall/?(?:\?.*)?$ data-type=text data="{\"retCode\":\"000000\",\"rspBody\":{\"list\":[],\"hasMore\":false}}" status-code=200 header="Content-Type:application/json|Cache-Control:no-store"
+
+# 已核对的轮换图；同尺寸的业务入口、背景、设备图和客服图标不按尺寸拦截。
+# 首页组队领话费、签到/福利轮播、套餐推荐。
+^https://(?:res|img)\.app\.coc\.(?={{{首页推广位}}}0086\.)10086\.cn/qwhdcdn_cmcc-cs_cn/prd-mgcenter/(?:d411efa9fa9243269199938c8a7fe771\.png|8d8c9f8f6b7d48f3ba7aefb8ab7341e7\.jpg|c3ecf2f5fe73489eb284568c7c369c7c\.jpg|7e2997aa70ee40c8bcd13b0f7542c011\.png|fa8e81c39bc640998f7a52c50bd07070\.png|9805b5224bf243fca3069217015f9242\.png)(?:\?.*)?$ data-type=tiny-gif status-code=200 header="Cache-Control:no-store"
+# AI 豆兑好物浮标。
+^https://(?:res|img)\.app\.coc\.(?={{{首页悬浮}}}0086\.)10086\.cn/qwhdcdn_cmcc-cs_cn/prd-mgcenter/9f5f9f856a8849e3ab01088c9510ec7e\.gif(?:\?.*)?$ data-type=tiny-gif status-code=200 header="Cache-Control:no-store"
+# 二楼签到海报与背景。直连 CDN 不含 10086，在海报文件名的数字 1 处校验同一开关。
+^https://(?:res|img)\.app\.coc\.(?={{{首页下拉}}}0086\.)10086\.cn/qwhdcdn_cmcc-cs_cn/prd-mgcenter/(?:a6333f69042d4d68805d1b5dd73f1285\.jpg|8b06487f4abd473682bee5e12ab677cd\.jpg)(?:\?.*)?$ data-type=tiny-gif status-code=200 header="Cache-Control:no-store"
+^https://qwhdcdn\.cmcc-cs\.cn/prd-mgcenter/a6333f69042d4d68805d(?={{{首页下拉}}})1b5dd73f1285\.jpg(?:\?.*)?$ data-type=tiny-gif status-code=200 header="Cache-Control:no-store"
+# 福利精选中的抽奖投放、换机及促销弹图。
+^https://(?:res|img)\.app\.coc\.(?={{{活动弹窗}}}0086\.)10086\.cn/qwhdcdn_cmcc-cs_cn/prd-mgcenter/(?:28c445164a16453088023b28f151f415\.png|3d1aa3cbbd46455187825b717dea66e6\.png|abf95a72a17e46dbbcba0f2a5fad2254\.jpg)(?:\?.*)?$ data-type=tiny-gif status-code=200 header="Cache-Control:no-store"
+# 我的：领奖、预约购机及营销海报，不处理家庭宽带信息和设备型号。
+^https://(?:res|img)\.app\.coc\.(?={{{我的推荐流}}}0086\.)10086\.cn/qwhdcdn_cmcc-cs_cn/prd-mgcenter/(?:b33119ec070b46a1afcd71486848a936\.gif|ef6e2c1e39d04009b3ceba075cb0b8e6\.png|46d49b28f2e84280aba49fa426d0c604\.png|28b885238ac54f498acf90ce2e828a81\.jpg|37d640048a1041469a42541385e99a3c\.jpg|52ec567693b04ed1a8038e2b6b3cd13c\.png|f426cfdde7d14dc996827378ed5bd765\.png|19d69539afc34b7081db8a3d7aa805b7\.jpg|ab252d9700ab4cd1bde9a04710a03c55\.jpg)(?:\?.*)?$ data-type=tiny-gif status-code=200 header="Cache-Control:no-store"
 
 [Script]
 中国移动全面-开屏画布 = type=http-response,pattern=(?i)^https://(?:res|img)\.app\.coc\.(?={{{开屏广告}}}0086\.)10086\.cn/qwhdcdn_cmcc-cs_cn/prd-mgcenter/[0-9a-f]{32}\.jpe?g\?fmt=webp$,script-path=https://raw.githubusercontent.com/ForestofTime/Surge/main/JS/ChinaMobileSplashImage.js?v=4,requires-body=true,binary-body-mode=true,max-size=2097152,timeout=3
@@ -28,4 +47,4 @@
 中国移动-我的摇一摇 = type=http-response,pattern=^https?://client\.app\.coc\.(?={{{我的摇一摇}}}0086\.)10086\.cn/biz-orange/DN/friendShake/getShakeList/?(?:\?.*)?$,script-path=https://raw.githubusercontent.com/ForestofTime/Surge/main/JS/ChinaMobileAds.js?v=3,requires-body=true,max-size=1048576,timeout=10,engine=webview
 
 [MITM]
-hostname = %APPEND% client.app.coc.10086.cn, clientaccess.10086.cn, h.app.coc.10086.cn, res.app.coc.10086.cn, img.app.coc.10086.cn
+hostname = %APPEND% client.app.coc.10086.cn, clientaccess.10086.cn, h.app.coc.10086.cn, res.app.coc.10086.cn, img.app.coc.10086.cn, qwhdcdn.cmcc-cs.cn
