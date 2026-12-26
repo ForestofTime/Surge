@@ -64,15 +64,16 @@ async function runScript({ url, data, decryptMode = 14, encryptMode = 14, rawBod
   return result;
 }
 
-test('splash v2 answers only startInit locally without relying on response formats', () => {
+const localRules = splashModule.split('[Map Local]')[1].split('[MITM]')[0].split('\n')
+  .map(line => line.trim()).filter(line => line && !line.startsWith('#'));
+
+test('splash v3 retains the bounded startInit rule and adds the image host', () => {
   assert.deepEqual(splashModule.match(/^\[.+\]$/gm), ['[Map Local]', '[MITM]']);
-  assert.match(splashModule, /^#!version=2$/m);
+  assert.match(splashModule, /^#!version=3$/m);
   assert.doesNotMatch(splashModule, /script-path=/);
-  assert.match(splashModule, /^hostname = %APPEND% client\.app\.coc\.10086\.cn, clientaccess\.10086\.cn$/m);
-  const rules = splashModule.split('[Map Local]')[1].split('[MITM]')[0].split('\n')
-    .map(line => line.trim()).filter(line => line && !line.startsWith('#'));
-  assert.equal(rules.length, 1);
-  const [, pattern] = rules[0].match(/^(\S+) data-type=text data=" " status-code=200 header="Cache-Control:no-store"$/);
+  assert.match(splashModule, /^hostname = %APPEND% client\.app\.coc\.10086\.cn, clientaccess\.10086\.cn, res\.app\.coc\.10086\.cn$/m);
+  assert.equal(localRules.length, 2);
+  const [, pattern] = localRules[0].match(/^(\S+) data-type=text data=" " status-code=200 header="Cache-Control:no-store"$/);
   assert.ok(pattern.startsWith('(?i)'));
   const re = new RegExp(pattern.slice(4), 'i');
   for (const host of ['client.app.coc.10086.cn', 'clientaccess.10086.cn']) {
@@ -88,6 +89,23 @@ test('splash v2 answers only startInit locally without relying on response forma
       assert.ok(!re.test(base.replace('init/startInit', other) + '?next=startInit'));
     }
   }
+});
+
+test('splash v3 blocks the confirmed creative and rotated splash images, not shared CDN artwork', () => {
+  const [, pattern] = localRules[1].match(/^\(\?i\)(\S+) data-type=text data="" status-code=404 header="Cache-Control:no-store"$/);
+  const re = new RegExp(pattern, 'i');
+  const root = 'https://res.app.coc.10086.cn/qwhdcdn_cmcc-cs_cn/prd-mgcenter/';
+  const size = '?width=1320.00&fmt=webp&height=2347.00';
+  assert.ok(re.test(root + 'a4dac27dcb9b4150994c1f26e6a934ab.jpg'));
+  assert.ok(re.test(root + 'rotated.jpg' + size));
+  assert.ok(re.test(root + 'next.webp?height=2347&width=1320&fmt=webp'));
+  for (const suffix of ['', '?width=1320.00&fmt=webp&height=2868.00', '?width=158&height=158',
+    '?width=1320&height=23470', '?xwidth=1320&height=2347', '?width=1320&height=70.40']) {
+    assert.ok(!re.test(root + 'normal.jpg' + suffix), suffix);
+  }
+  assert.ok(!re.test(root + 'archive.zip' + size));
+  assert.ok(!re.test(root.replace('prd-mgcenter', 'other') + 'normal.png' + size));
+  assert.ok(!re.test(root.replace('.cn/', '.cn.example.org/') + 'normal.png' + size));
 });
 
 test('splash mode preserves business switches and envelope across response formats', async () => {

@@ -1,17 +1,20 @@
 #!name=中国移动仅去开屏
-#!desc=本地回空 startInit，连同该接口的其他启动配置一起跳过。勿叠加墨鱼或完整版；启动异常请停用。v2
+#!desc=拦截开屏图片并回空 startInit（含其他启动配置）。勿叠加墨鱼或完整版；启动异常请停用。v3
 #!author=RuCu6（匹配规则） / fmz200（本地应答参考） / ForestofTime
 #!category=AdBlock
 #!homepage=https://github.com/ForestofTime/Surge
 #!raw-url=https://raw.githubusercontent.com/ForestofTime/Surge/main/Module/ChinaMobileSplash.sgmodule
 #!date=2026-12-26
-#!version=2
+#!version=3
 
 # 来源：https://github.com/Uu1819/Uu1819/blob/99ac4b4f8b7a37eac5ce9a13e5cccee538dc4119/rules/MyBlockAds.source.lpx#L513-L514
 # 参考：https://github.com/fmz200/wool_scripts/blob/0cf9c3c5167584d3a4103acc715d7d17963e7abb/Surge/module/split/partZ/ChinaMobile.sgmodule
-# 仅匹配启动配置，不封共享 IP、资源域名、登录或导航。已缓存的广告需在 App 内清理。
+# 启动配置与开屏素材分开下发，不封共享 IP 或整个素材目录。
 [Map Local]
 (?i)^https://(?:client\.app\.coc|clientaccess)\.10086\.cn/biz-orange/DN/init/startInit/?(?:\?.*)?$ data-type=text data=" " status-code=200 header="Cache-Control:no-store"
 
+# 12.5.9：已核实的红包广告原图及同目录 1320×2347 轮换图。保留 1320×2868 背景和小图标。
+(?i)^https://res\.app\.coc\.10086\.cn/qwhdcdn_cmcc-cs_cn/prd-mgcenter/(?:a4dac27dcb9b4150994c1f26e6a934ab\.jpg(?:\?.*)?|[^/?#]+\.(?:jpe?g|png|webp|gif|avif)(?=(?:\?[^#]*&|\?)width=1320(?:\.0+)?(?:&|$))(?=(?:\?[^#]*&|\?)height=2347(?:\.0+)?(?:&|$))\?.*)$ data-type=text data="" status-code=404 header="Cache-Control:no-store"
+
 [MITM]
-hostname = %APPEND% client.app.coc.10086.cn, clientaccess.10086.cn
+hostname = %APPEND% client.app.coc.10086.cn, clientaccess.10086.cn, res.app.coc.10086.cn
