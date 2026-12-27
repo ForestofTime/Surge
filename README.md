@@ -70,6 +70,7 @@
 | 45 | `Module/XimalayaAds.sgmodule` | 喜马拉雅净化（金币兼容） | AdBlock | 清理开屏及首页推广，保留金币加载与激励功能。v3 | [Raw](https://raw.githubusercontent.com/ForestofTime/Surge/main/Module/XimalayaAds.sgmodule) | [导入](surge:///install-module?url=https%3A%2F%2Fraw.githubusercontent.com%2FForestofTime%2FSurge%2Fmain%2FModule%2FXimalayaAds.sgmodule) |
 | 46 | `Module/PinduoduoTitanExperiment.sgmodule` | 拼多多 Titan 对照测试 | Diagnostics | 可选短时诊断；可能影响实时消息，测试后立即停用。 | [Raw](https://raw.githubusercontent.com/ForestofTime/Surge/main/Module/PinduoduoTitanExperiment.sgmodule) | [导入](surge:///install-module?url=https%3A%2F%2Fraw.githubusercontent.com%2FForestofTime%2FSurge%2Fmain%2FModule%2FPinduoduoTitanExperiment.sgmodule) |
 | 47 | `Module/ChinaMobileSplash.sgmodule` | 中国移动仅去开屏 | AdBlock | 本地返回最小无广告配置（会替换整个 `startInit`），拦截主备开屏图和无尺寸参数的开屏画布。不要与墨鱼、第 4 项或第 23 项同类规则叠加。v4 | [Raw](https://raw.githubusercontent.com/ForestofTime/Surge/main/Module/ChinaMobileSplash.sgmodule) | [导入](surge:///install-module?url=https%3A%2F%2Fraw.githubusercontent.com%2FForestofTime%2FSurge%2Fmain%2FModule%2FChinaMobileSplash.sgmodule) |
+| 48 | `Module/ChinaMobileTag36.sgmodule` | 中国移动 · 纯净版（Tag36） | AdBlock | 固定上游独立净化脚本 v1.2.1，保留 8 个显示开关及 App 内净化设置，无凭据抓取和定时签到。与第 4、47 项及 Tag36 原版互斥。v1 | [Raw](https://raw.githubusercontent.com/ForestofTime/Surge/main/Module/ChinaMobileTag36.sgmodule) | [导入](surge:///install-module?url=https%3A%2F%2Fraw.githubusercontent.com%2FForestofTime%2FSurge%2Fmain%2FModule%2FChinaMobileTag36.sgmodule) |
 
 高德模块引用 JS 响应脚本，两份 JQ 源文件独立保存在 JS 目录；来源、兼容要求与验收边界见 [说明](docs/amap-native-conversion.md)。
 
