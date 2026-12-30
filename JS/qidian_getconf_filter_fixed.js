@@ -69,15 +69,6 @@
           ![0, "0"].includes(body.Result)) return $done({});
       console.log("[Qidian] Processing getconf");
 
-      // 5.9.490 App Store 版书架用全局游客登录配置决定整栏隐藏和高度。
-      // 仅显式开启时覆盖已下发的 0，关闭后由下一次 getconf 恢复服务端值。
-      const cloud = body.Data.CloudSetting;
-      if (typeof $argument === "string" && $argument === "hideShelf=1" &&
-          path === "https://magev6.if.qidian.com/argus/api/v1/client/getconf" &&
-          cloud && [0, "0"].includes(cloud.EnableVisitorLogin)) {
-        cloud.EnableVisitorLogin = cloud.EnableVisitorLogin === "0" ? "1" : 1;
-      }
-
       // 导读内容配置
       for (const key of ["DailyRecommendGray", "EnableDailyRecommend", "ShowDailyRecommend"]) {
         if (key in body.Data) body.Data[key] = 0;

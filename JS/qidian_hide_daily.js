@@ -1,4 +1,4 @@
-// 起点 5.9.490 · 导读内容过滤。整栏布局由 getconf 配置控制。
+// 起点 5.9.490 · 导读内容过滤。清空推荐后，客户端仍可能显示书架头部的默认文案。
 (function () {
   try {
     if (!/^https:\/\/magev6\.if\.qidian\.com\/argus\/api\/v[12]\/dailyrecommend\/getdailyrecommend(?:\?[^#]*)?$/.test($request.url) ||
