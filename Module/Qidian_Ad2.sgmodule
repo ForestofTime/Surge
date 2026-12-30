@@ -1,15 +1,14 @@
 #!name=起点读书去广告（iOS 修复版）
-#!desc=清理起点开屏、导读、弹窗、悬浮广告和页面推广。v1
+#!desc=清理起点开屏、导读、弹窗、悬浮广告和页面推广。v2 · 5.9.490 书架适配 · 2026-12-30
 #!author=app2smile, luestr(可莉🅥), ForestofTime, iOS-fixed
-#!date=2026-03-24 11:10 CST
+#!date=2026-12-30 20:05 CST
 #!category=AdBlock
 
 [Script]
-# 修复后的脚本 - 增强 iOS 兼容性
-# 包含：开屏、deeplink、每日导读、tab广告、悬浮广告、getconf清理、我的页面、toolbar
-qidian-merged-fixed = type=http-response,pattern=^https:\/\/magev6\.if\.qidian\.com\/argus\/api\/(v4\/client\/getsplashscreen|v2\/(deeplink\/geturl|dailyrecommend\/getdailyrecommend)|v1\/(client\/getconf|bookshelf\/getHoverAdv|adv\/getadvlistbatch\?positions=iOS_tab|assembly\/toolbar)|v3\/user\/getaccountpage|v1\/bookshelf\/(refresh|getBookshelf)),requires-body=1,max-size=0,script-path=https://raw.githubusercontent.com/ForestofTime/Surge/refs/heads/main/JS/qidian_getconf_filter_fixed.js
-# 兜底：强制隐藏每日导读/签到卡片（即使本地缓存）
-qidian-hide-daily = type=http-response,pattern=^https:\/\/magev6\.if\.qidian\.com\/argus\/api\/(v1\/client\/getconf|v1\/bookshelf\/refresh|v2\/checkin\/simpleinfo|v1\/dailyrecommend\/getdailyrecommend|v2\/dailyrecommend\/getdailyrecommend),requires-body=1,max-size=0,script-path=https://raw.githubusercontent.com/ForestofTime/Surge/refs/heads/main/JS/qidian_hide_daily.js
+# 书架刷新和书单直接透传，避免按书名误删数据
+qidian-merged-fixed = type=http-response,pattern=^https:\/\/magev6\.if\.qidian\.com\/argus\/api\/(v4\/client\/getsplashscreen|v2\/deeplink\/geturl|v1\/(client\/getconf|bookshelf\/getHoverAdv|adv\/getadvlistbatch\?positions=iOS_tab|assembly\/toolbar)|v3\/user\/getaccountpage)(?:[?&]|$),requires-body=1,max-size=0,script-path=https://raw.githubusercontent.com/ForestofTime/Surge/refs/heads/main/JS/qidian_getconf_filter_fixed.js
+# 仅处理书架签到入口与每日导读，保留真实签到状态
+qidian-hide-daily = type=http-response,pattern=^https:\/\/magev6\.if\.qidian\.com\/argus\/api\/v[12]\/(?:checkin\/simpleinfo\?(?:[^&#]*&)*position=bookshelf(?:&|$)|dailyrecommend\/getdailyrecommend(?:\?|$)),requires-body=1,max-size=0,script-path=https://raw.githubusercontent.com/ForestofTime/Surge/refs/heads/main/JS/qidian_hide_daily.js
 
 [Map Local]
 # 开屏（兜底）
@@ -23,15 +22,10 @@ qidian-hide-daily = type=http-response,pattern=^https:\/\/magev6\.if\.qidian\.co
 # AB/实验
 ^https:\/\/ywab\.reader\.qq\.com\/user\/experiments\/v2\? data-type=text data="{}" status-code=200 header="Content-Type:application/json"
 
-# 签到信息（可能影响签到展示，介意可自行注释）
-^https:\/\/magev6\.if\.qidian\.com\/argus\/api\/v1\/checkin\/simpleinfo\? data-type=text data="{\"Code\":0,\"Message\":\"\",\"Data\":{\"IsHidden\":1,\"HasCheckIn\":1}}" status-code=200 header="Content-Type:application/json"
-# 新签到（bookshelf 每日导读入口）
-^https:\/\/magev6\.if\.qidian\.com\/argus\/api\/v2\/checkin\/simpleinfo\? data-type=text data="{\"Code\":0,\"Message\":\"\",\"Data\":{\"IsHidden\":1,\"HasCheckIn\":1,\"BtnType\":0,\"BtnTypeV2\":0,\"BtnTypeTxt\":\"\",\"BtnTypeTxtV2\":\"\",\"ActionUrl\":\"\",\"BtnUnCheckInTxt\":\"\",\"BtnAlreadyCheckInTxt\":\"\",\"BtnCheckInOverTxt\":\"\",\"BtnMemberAutoCheckInTxt\":\"\"}}" status-code=200 header="Content-Type:application/json"
-
 # 弹窗/对话框
-^https:\/\/magev6\.if\.qidian\.com\/argus\/api\/v1\/push\/getdialog\? data-type=text data="{}" status-code=200 header="Content-Type:application/json"
+^https:\/\/magev6\.if\.qidian\.com\/argus\/api\/v1\/push\/getdialog(?:\?|$) data-type=text data="{}" status-code=200 header="Content-Type:application/json"
 # 新手/浮层弹窗
-^https:\/\/magev6\.if\.qidian\.com\/argus\/api\/v1\/freshman\/freshmanGuidePopup\? data-type=text data="{}" status-code=200 header="Content-Type:application/json"
+^https:\/\/magev6\.if\.qidian\.com\/argus\/api\/v1\/freshman\/freshmanGuidePopup(?:\?|$) data-type=text data="{}" status-code=200 header="Content-Type:application/json"
 
 # 推送消息列表
 ^https:\/\/magev6\.if\.qidian\.com\/argus\/api\/v1\/message\/getpushedmessagelist$ data-type=text data="{}" status-code=200 header="Content-Type:application/json"
@@ -57,16 +51,5 @@ qidian-hide-daily = type=http-response,pattern=^https:\/\/magev6\.if\.qidian\.co
 # 青少年模式配置
 ^https:\/\/magev6\.if\.qidian\.com\/argus\/api\/v1\/young\/getconf$ data-type=text data="{}" status-code=200 header="Content-Type:application/json"
 
-# 每日导读接口兜底（iOS 关键）
-^https:\/\/magev6\.if\.qidian\.com\/argus\/api\/v2\/dailyrecommend\/getdailyrecommend data-type=text data="{\"Code\":0,\"Message\":\"\",\"Data\":{\"Items\":[],\"IsHidden\":1}}" status-code=200 header="Content-Type:application/json"
-# 兼容旧版每日导读
-^https:\/\/magev6\.if\.qidian\.com\/argus\/api\/v1\/dailyrecommend\/getdailyrecommend data-type=text data="{\"Code\":0,\"Message\":\"\",\"Data\":{\"Items\":[],\"IsHidden\":1}}" status-code=200 header="Content-Type:application/json"
-
-# 书架刷新接口兜底
-^https:\/\/magev6\.if\.qidian\.com\/argus\/api\/v1\/bookshelf\/refresh data-type=text data="{\"Data\":{}}" status-code=200 header="Content-Type:application/json"
-
-# 每日导读卡片背景图（透明占位）
-^https:\/\/qdclient-resources-1252317822\.image\.myqcloud\.com\/images\/checkin\/.*\.png data-type=text data="" status-code=200 header="Content-Type:image/png"
-
 [MITM]
-hostname = %APPEND% magev6.if.qidian.com, ywab.reader.qq.com, qdclient-resources-1252317822.image.myqcloud.com
+hostname = %APPEND% magev6.if.qidian.com, ywab.reader.qq.com
