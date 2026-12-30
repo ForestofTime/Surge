@@ -1,14 +1,16 @@
 #!name=起点读书去广告（iOS 修复版）
-#!desc=清理起点开屏、导读、弹窗、悬浮广告和页面推广。v3 · 5.9.490 书架适配 + 弹窗拦截 · 2026-12-30
+#!desc=清理起点开屏、导读、弹窗、悬浮广告和页面推广。v4 · 5.9.490 书架整栏隐藏可选 · 2026-12-30
 #!author=app2smile, luestr(可莉🅥), ForestofTime, iOS-fixed
-#!date=2026-12-30 20:05 CST
+#!date=2026-12-30 21:50 CST
 #!category=AdBlock
+#!arguments=隐藏书架整栏:0
+#!arguments-desc=隐藏书架整栏默认关闭。设为 1 会开启全局游客登录配置，可能影响登录和其他页面。恢复时设为 0，联网重启起点获取原配置后再冷启动。
 
 [Script]
 # 书架刷新和书单直接透传，避免按书名误删数据
-qidian-merged-fixed = type=http-response,pattern=^https:\/\/magev6\.if\.qidian\.com\/argus\/api\/(v4\/client\/getsplashscreen|v2\/deeplink\/geturl|v1\/(client\/getconf|bookshelf\/getHoverAdv|adv\/getadvlistbatch\?positions=iOS_tab|assembly\/toolbar)|v3\/user\/getaccountpage)(?:[?&]|$),requires-body=1,max-size=0,script-path=https://raw.githubusercontent.com/ForestofTime/Surge/refs/heads/main/JS/qidian_getconf_filter_fixed.js
-# 仅处理书架签到入口与每日导读，保留真实签到状态
-qidian-hide-daily = type=http-response,pattern=^https:\/\/magev6\.if\.qidian\.com\/argus\/api\/v[12]\/(?:checkin\/simpleinfo\?(?:[^&#]*&)*position=bookshelf(?:&|$)|dailyrecommend\/getdailyrecommend(?:\?|$)),requires-body=1,max-size=0,script-path=https://raw.githubusercontent.com/ForestofTime/Surge/refs/heads/main/JS/qidian_hide_daily.js
+qidian-merged-fixed = type=http-response,pattern=^https:\/\/magev6\.if\.qidian\.com\/argus\/api\/(v4\/client\/getsplashscreen|v2\/deeplink\/geturl|v1\/(client\/getconf|bookshelf\/getHoverAdv|adv\/getadvlistbatch\?positions=iOS_tab|assembly\/toolbar)|v3\/user\/getaccountpage)(?:[?&]|$),requires-body=1,max-size=0,argument="hideShelf={{{隐藏书架整栏}}}",script-path=https://raw.githubusercontent.com/ForestofTime/Surge/refs/heads/main/JS/qidian_getconf_filter_fixed.js?v=4
+# 仅清理导读内容，签到及书架阅读信息透传
+qidian-hide-daily = type=http-response,pattern=^https:\/\/magev6\.if\.qidian\.com\/argus\/api\/v[12]\/dailyrecommend\/getdailyrecommend(?:\?|$),requires-body=1,max-size=0,script-path=https://raw.githubusercontent.com/ForestofTime/Surge/refs/heads/main/JS/qidian_hide_daily.js?v=4
 
 [Map Local]
 # 开屏（兜底）
