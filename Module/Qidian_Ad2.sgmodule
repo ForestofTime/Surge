@@ -1,5 +1,5 @@
 #!name=起点读书去广告（iOS 修复版）
-#!desc=清理起点开屏、导读、弹窗、悬浮广告和页面推广。v2 · 5.9.490 书架适配 · 2026-12-30
+#!desc=清理起点开屏、导读、弹窗、悬浮广告和页面推广。v3 · 5.9.490 书架适配 + 弹窗拦截 · 2026-12-30
 #!author=app2smile, luestr(可莉🅥), ForestofTime, iOS-fixed
 #!date=2026-12-30 20:05 CST
 #!category=AdBlock
@@ -23,7 +23,9 @@ qidian-hide-daily = type=http-response,pattern=^https:\/\/magev6\.if\.qidian\.co
 ^https:\/\/ywab\.reader\.qq\.com\/user\/experiments\/v2\? data-type=text data="{}" status-code=200 header="Content-Type:application/json"
 
 # 弹窗/对话框
-^https:\/\/magev6\.if\.qidian\.com\/argus\/api\/v1\/push\/getdialog(?:\?|$) data-type=text data="{}" status-code=200 header="Content-Type:application/json"
+^https:\/\/magev6\.if\.qidian\.com\/argus\/api\/v1\/push\/getdialog(?:[?&]|$) data-type=text data="{}" status-code=200 header="Content-Type:application/json"
+# 书架弹窗（抓包实测：POPUP_BOOKSHELF / 26年终活动）
+^https:\/\/magev6\.if\.qidian\.com\/argus\/api\/v1\/popup\/batchget(?:[?&]|$) data-type=text data="{\"Data\":{\"PopupList\":[],\"Version\":1},\"Message\":\"\",\"Result\":0}" status-code=200 header="Content-Type:application/json"
 # 新手/浮层弹窗
 ^https:\/\/magev6\.if\.qidian\.com\/argus\/api\/v1\/freshman\/freshmanGuidePopup(?:\?|$) data-type=text data="{}" status-code=200 header="Content-Type:application/json"
 

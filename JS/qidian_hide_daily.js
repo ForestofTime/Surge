@@ -12,9 +12,8 @@
 
     const response = JSON.parse($response.body);
     const data = response.Data;
-    if (![0, '0'].includes(response.Code) || !data || typeof data !== 'object' || Array.isArray(data)) {
-      return $done({});
-    }
+    if (![0, '0'].includes(response.Code) && ![0, '0'].includes(response.Result)) return $done({});
+    if (!data || typeof data !== 'object' || Array.isArray(data)) return $done({});
 
     data.IsHidden = typeof data.IsHidden === 'boolean' ? true : 1;
     if (checkin) {
